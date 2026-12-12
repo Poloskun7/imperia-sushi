@@ -1,0 +1,13 @@
+{
+  "@@locale": "en",
+  "showcase": "Home",
+  "menu": "Menu",
+  "cart": "Cart",
+  "language": "App language",
+  "location": "Yerevan",
+  "featuredCategory": "Hot roll",
+  "featuredDish": "Tataki Syake",
+  "viewMenu": "View menu",
+  "menuEmpty": "Dishes will appear here.",
+  "cartEmpty": "Your cart is empty"
+}
