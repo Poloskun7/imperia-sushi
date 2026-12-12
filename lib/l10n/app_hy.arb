@@ -5,9 +5,16 @@
   "cart": "Զամբյուղ",
   "language": "Հավելվածի լեզուն",
   "location": "Երևան",
-  "featuredCategory": "Տաք ռոլլ",
-  "featuredDish": "Tataki Syake",
   "viewMenu": "Դիտել մենյուն",
-  "menuEmpty": "Ուտեստները կհայտնվեն այստեղ։",
-  "cartEmpty": "Զամբյուղը դատարկ է"
+  "menuEmpty": "Այս բաժնում դեռ ուտեստներ չկան։",
+  "cartEmpty": "Զամբյուղը դատարկ է",
+  "menuError": "Չհաջողվեց բացել մենյուն։",
+  "retry": "Կրկին փորձել",
+  "rolls": "Ռոլլեր",
+  "streetFood": "Սթրիթ ֆուդ",
+  "sets": "Սեթեր",
+  "allDishes": "Բոլորը",
+  "moreDishes": "Փորձեք նաև",
+  "originalPost": "Հրապարակում",
+  "postError": "Չհաջողվեց բացել հրապարակումը։"
 }

@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/repositories/asset_menu_repository.dart';
+import 'domain/repositories/menu_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'ui/core/cubit/language_cubit.dart';
 import 'ui/core/themes/night_bar_theme.dart';
+import 'ui/menu/menu_cubit.dart';
 
 void main() => runApp(const ImperiaSushiApp());
 
 class ImperiaSushiApp extends StatefulWidget {
-  const ImperiaSushiApp({super.key});
+  const ImperiaSushiApp({this.menuRepository, super.key});
+
+  final MenuRepository? menuRepository;
 
   @override
   State<ImperiaSushiApp> createState() => _ImperiaSushiAppState();
@@ -28,8 +34,15 @@ class _ImperiaSushiAppState extends State<ImperiaSushiApp> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LanguageCubit(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => LanguageCubit()),
+        BlocProvider(
+          create: (_) => MenuCubit(
+            widget.menuRepository ?? AssetMenuRepository(bundle: rootBundle),
+          )..load(),
+        ),
+      ],
       child: BlocBuilder<LanguageCubit, AppLanguage>(
         builder: (context, language) => MaterialApp.router(
           title: 'Imperia Sushi',

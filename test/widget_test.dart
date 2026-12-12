@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imperia_sushi/data/repositories/asset_menu_repository.dart';
+import 'package:imperia_sushi/domain/models/menu_item.dart';
+import 'package:imperia_sushi/domain/repositories/menu_repository.dart';
 import 'package:imperia_sushi/main.dart';
 import 'package:imperia_sushi/ui/core/cubit/language_cubit.dart';
 
@@ -9,13 +13,17 @@ void main() {
   testWidgets('opens the three tabs and returns to the showcase', (
     tester,
   ) async {
-    await tester.pumpWidget(const ImperiaSushiApp());
+    await pumpApp(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Tataki Syake'), findsOneWidget);
     await tester.tap(find.text('Смотреть меню'));
     await tester.pumpAndSettle();
-    expect(find.text('Здесь появятся блюда.'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Все'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Стритфуд'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kani Burger'), findsOneWidget);
+    expect(find.text('Tataki Syake'), findsNothing);
 
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
@@ -35,7 +43,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ImperiaSushiApp());
+    await pumpApp(tester);
     await tester.pumpAndSettle();
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
@@ -70,4 +78,21 @@ void main() {
     expect(find.text('Корзина пока пуста'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> pumpApp(WidgetTester tester) async {
+  final items = await tester.runAsync(
+    () => AssetMenuRepository(bundle: rootBundle).loadMenu(),
+  );
+  await tester.pumpWidget(ImperiaSushiApp(menuRepository: _LoadedMenu(items!)));
+  await tester.pumpAndSettle();
+}
+
+class _LoadedMenu implements MenuRepository {
+  _LoadedMenu(this.items);
+
+  final List<MenuItem> items;
+
+  @override
+  Future<List<MenuItem>> loadMenu() async => items;
 }

@@ -5,9 +5,16 @@
   "cart": "Cart",
   "language": "App language",
   "location": "Yerevan",
-  "featuredCategory": "Hot roll",
-  "featuredDish": "Tataki Syake",
   "viewMenu": "View menu",
-  "menuEmpty": "Dishes will appear here.",
-  "cartEmpty": "Your cart is empty"
+  "menuEmpty": "No dishes in this category.",
+  "cartEmpty": "Your cart is empty",
+  "menuError": "Could not load the menu.",
+  "retry": "Try again",
+  "rolls": "Rolls",
+  "streetFood": "Street food",
+  "sets": "Sets",
+  "allDishes": "All",
+  "moreDishes": "More to try",
+  "originalPost": "Original post",
+  "postError": "Could not open the post."
 }

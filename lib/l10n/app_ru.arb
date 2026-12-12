@@ -5,9 +5,16 @@
   "cart": "Корзина",
   "language": "Язык приложения",
   "location": "Ереван",
-  "featuredCategory": "Горячий ролл",
-  "featuredDish": "Tataki Syake",
   "viewMenu": "Смотреть меню",
-  "menuEmpty": "Здесь появятся блюда.",
-  "cartEmpty": "Корзина пока пуста"
+  "menuEmpty": "В этой категории пока нет блюд.",
+  "cartEmpty": "Корзина пока пуста",
+  "menuError": "Не удалось загрузить меню.",
+  "retry": "Повторить",
+  "rolls": "Роллы",
+  "streetFood": "Стритфуд",
+  "sets": "Сеты",
+  "allDishes": "Все",
+  "moreDishes": "Попробуйте ещё",
+  "originalPost": "Публикация",
+  "postError": "Не удалось открыть публикацию."
 }
