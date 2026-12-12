@@ -1,0 +1,130 @@
+[
+  {
+    "id": "tataki-syake",
+    "name": "Tataki Syake",
+    "category": "roll",
+    "priceAmd": 3500,
+    "imageAsset": "assets/images/tataki-syake.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DfZzFeuNYgj/"
+  },
+  {
+    "id": "kani-burger",
+    "name": "Kani Burger",
+    "category": "street",
+    "priceAmd": 2900,
+    "imageAsset": "assets/images/kani-burger.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DdeSQE4DXTL/"
+  },
+  {
+    "id": "ebi-roll-dog",
+    "name": "Ebi Roll-Dog",
+    "category": "street",
+    "priceAmd": 3500,
+    "imageAsset": "assets/images/ebi-roll-dog.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/Dbh5onUjX-P/"
+  },
+  {
+    "id": "luxe-9",
+    "name": "Luxe 9",
+    "category": "set",
+    "priceAmd": 15900,
+    "imageAsset": "assets/images/luxe-9.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DFNiDS8M8KS/"
+  },
+  {
+    "id": "luxe-34",
+    "name": "Luxe 34",
+    "category": "set",
+    "priceAmd": 12900,
+    "imageAsset": "assets/images/luxe-34.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/Dda6cHojRaA/"
+  },
+  {
+    "id": "luxe-27",
+    "name": "Luxe 27",
+    "category": "set",
+    "priceAmd": 18900,
+    "imageAsset": "assets/images/luxe-27.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DSA6YTPjVHd/"
+  },
+  {
+    "id": "luxe-36",
+    "name": "Luxe 36",
+    "category": "set",
+    "priceAmd": 16900,
+    "imageAsset": "assets/images/luxe-36.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DdoRcM_DcQy/"
+  },
+  {
+    "id": "luxe-39",
+    "name": "Luxe 39",
+    "category": "set",
+    "priceAmd": 17900,
+    "imageAsset": "assets/images/luxe-39.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DeSXPrpjTrw/"
+  },
+  {
+    "id": "luxe-38",
+    "name": "Luxe 38",
+    "category": "set",
+    "priceAmd": 13900,
+    "imageAsset": "assets/images/luxe-38.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DeJPK5djY20/"
+  },
+  {
+    "id": "luxe-37",
+    "name": "Luxe 37",
+    "category": "set",
+    "priceAmd": 13900,
+    "imageAsset": "assets/images/luxe-37.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/Dd8b6whjVlr/"
+  },
+  {
+    "id": "luxe-35",
+    "name": "Luxe 35",
+    "category": "set",
+    "priceAmd": 14900,
+    "imageAsset": "assets/images/luxe-35.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DdkD0zkjete/"
+  },
+  {
+    "id": "luxe-12",
+    "name": "Luxe 12",
+    "category": "set",
+    "priceAmd": 22500,
+    "imageAsset": "assets/images/luxe-12.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DHlhJcTs5YW/"
+  },
+  {
+    "id": "luxe-18",
+    "name": "Luxe 18",
+    "category": "set",
+    "priceAmd": 19900,
+    "imageAsset": "assets/images/luxe-18.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DKEV8UiMiSv/"
+  },
+  {
+    "id": "luxe-25",
+    "name": "Luxe 25",
+    "category": "set",
+    "priceAmd": 19900,
+    "imageAsset": "assets/images/luxe-25.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DPMBvRfDWTA/"
+  },
+  {
+    "id": "luxe-33",
+    "name": "Luxe 33",
+    "category": "set",
+    "priceAmd": 19900,
+    "imageAsset": "assets/images/luxe-33.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DZLXizUDYIs/"
+  },
+  {
+    "id": "luxe-32",
+    "name": "Luxe 32",
+    "category": "set",
+    "priceAmd": 18900,
+    "imageAsset": "assets/images/luxe-32.webp",
+    "sourceUrl": "https://www.instagram.com/imperia_.sushi/p/DYW50GEDVq5/"
+  }
+]
