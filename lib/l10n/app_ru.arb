@@ -1,0 +1,13 @@
+{
+  "@@locale": "ru",
+  "showcase": "Витрина",
+  "menu": "Меню",
+  "cart": "Корзина",
+  "language": "Язык приложения",
+  "location": "Ереван",
+  "featuredCategory": "Горячий ролл",
+  "featuredDish": "Tataki Syake",
+  "viewMenu": "Смотреть меню",
+  "menuEmpty": "Здесь появятся блюда.",
+  "cartEmpty": "Корзина пока пуста"
+}
