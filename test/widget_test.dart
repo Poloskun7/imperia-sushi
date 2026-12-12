@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperia_sushi/data/repositories/asset_menu_repository.dart';
+import 'package:imperia_sushi/data/repositories/local_order_repository.dart';
+import 'package:imperia_sushi/domain/models/cart.dart';
+import 'package:imperia_sushi/domain/models/checkout_draft.dart';
 import 'package:imperia_sushi/domain/models/menu_item.dart';
 import 'package:imperia_sushi/domain/repositories/menu_repository.dart';
+import 'package:imperia_sushi/domain/repositories/order_repository.dart';
 import 'package:imperia_sushi/main.dart';
 import 'package:imperia_sushi/ui/core/cubit/language_cubit.dart';
 
@@ -58,6 +62,67 @@ void main() {
     expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
   });
 
+  for (final fulfillment in Fulfillment.values) {
+    testWidgets('completes a demo order with ${fulfillment.name}', (
+      tester,
+    ) async {
+      final repository = _RecordingOrders();
+      await pumpCheckout(tester, repository);
+
+      if (fulfillment == Fulfillment.pickup) {
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Самовывоз'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, 'Адрес доставки'), findsNothing);
+      } else {
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Адрес доставки'),
+          'Тестовый адрес, 1',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+
+      final cash = find.widgetWithText(ChoiceChip, 'Наличными');
+      await tester.ensureVisible(cash);
+      await tester.tap(cash);
+      await tester.pumpAndSettle();
+      await submitOrder(tester);
+
+      expect(find.text('Демо-заказ оформлен'), findsOneWidget);
+      expect(repository.draft!.fulfillment, fulfillment);
+      expect(repository.draft!.payment, Payment.cash);
+      expect(repository.cart!.count, 1);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    });
+  }
+
+  testWidgets('retains the cart and address when demo submission fails', (
+    tester,
+  ) async {
+    final repository = _RecordingOrders(fail: true);
+    await pumpCheckout(tester, repository);
+    final address = find.widgetWithText(TextField, 'Адрес доставки');
+    await tester.enterText(address, 'Тестовый адрес, 1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await submitOrder(tester);
+
+    expect(
+      find.text('Не удалось оформить заказ. Попробуйте ещё раз.'),
+      findsOneWidget,
+    );
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+    await tester.scrollUntilVisible(
+      address,
+      -140,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester.widget<TextField>(address).controller!.text,
+      'Тестовый адрес, 1',
+    );
+  });
+
   testWidgets('switches languages while retaining the selected tab', (
     tester,
   ) async {
@@ -103,11 +168,16 @@ void main() {
   });
 }
 
-Future<void> pumpApp(WidgetTester tester) async {
+Future<void> pumpApp(WidgetTester tester, {OrderRepository? orders}) async {
   final items = await tester.runAsync(
     () => AssetMenuRepository(bundle: rootBundle).loadMenu(),
   );
-  await tester.pumpWidget(ImperiaSushiApp(menuRepository: _LoadedMenu(items!)));
+  await tester.pumpWidget(
+    ImperiaSushiApp(
+      menuRepository: _LoadedMenu(items!),
+      orderRepository: orders,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -118,4 +188,48 @@ class _LoadedMenu implements MenuRepository {
 
   @override
   Future<List<MenuItem>> loadMenu() async => items;
+}
+
+Future<void> pumpCheckout(WidgetTester tester, OrderRepository orders) async {
+  tester.view.physicalSize = const Size(390, 840);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await pumpApp(tester, orders: orders);
+  await tester.tap(find.widgetWithIcon(FilledButton, Icons.add));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(NavigationDestination, 'Корзина'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Оформление'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> submitOrder(WidgetTester tester) async {
+  final submit = find.widgetWithText(FilledButton, 'Оформить демо-заказ');
+  await tester.scrollUntilVisible(
+    submit,
+    180,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(submit);
+  await tester.pumpAndSettle();
+}
+
+class _RecordingOrders implements OrderRepository {
+  _RecordingOrders({this.fail = false});
+
+  final bool fail;
+  Cart? cart;
+  CheckoutDraft? draft;
+
+  @override
+  Future<void> submit({
+    required Cart cart,
+    required CheckoutDraft draft,
+  }) async {
+    this.cart = cart;
+    this.draft = draft;
+    if (fail) throw StateError('Local test failure');
+    await const LocalOrderRepository().submit(cart: cart, draft: draft);
+  }
 }

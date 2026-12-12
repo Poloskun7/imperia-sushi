@@ -57,6 +57,9 @@
       }
     }
   },
-  "checkDetails": "Check details",
-  "detailsChecked": "Order details are valid."
+  "placeDemoOrder": "Place demo order",
+  "submitting": "Placing order…",
+  "orderConfirmed": "Demo order complete",
+  "localDemo": "Demo mode. The restaurant receives no order.",
+  "orderFailed": "Could not complete the order. Try again."
 }

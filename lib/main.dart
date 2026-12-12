@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'data/repositories/asset_menu_repository.dart';
+import 'data/repositories/local_order_repository.dart';
 import 'domain/repositories/menu_repository.dart';
+import 'domain/repositories/order_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'ui/cart/cubit/cart_cubit.dart';
@@ -15,9 +17,10 @@ import 'ui/menu/menu_cubit.dart';
 void main() => runApp(const ImperiaSushiApp());
 
 class ImperiaSushiApp extends StatefulWidget {
-  const ImperiaSushiApp({this.menuRepository, super.key});
+  const ImperiaSushiApp({this.menuRepository, this.orderRepository, super.key});
 
   final MenuRepository? menuRepository;
+  final OrderRepository? orderRepository;
 
   @override
   State<ImperiaSushiApp> createState() => _ImperiaSushiAppState();
@@ -35,25 +38,28 @@ class _ImperiaSushiAppState extends State<ImperiaSushiApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (_) => LanguageCubit()),
-        BlocProvider(create: (_) => CartCubit()),
-        BlocProvider(
-          create: (_) => MenuCubit(
-            widget.menuRepository ?? AssetMenuRepository(bundle: rootBundle),
-          )..load(),
-        ),
-      ],
-      child: BlocBuilder<LanguageCubit, AppLanguage>(
-        builder: (context, language) => MaterialApp.router(
-          title: 'Imperia Sushi',
-          debugShowCheckedModeBanner: false,
-          theme: _theme,
-          locale: language.locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: _router,
+    return RepositoryProvider<OrderRepository>(
+      create: (_) => widget.orderRepository ?? const LocalOrderRepository(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => LanguageCubit()),
+          BlocProvider(create: (_) => CartCubit()),
+          BlocProvider(
+            create: (_) => MenuCubit(
+              widget.menuRepository ?? AssetMenuRepository(bundle: rootBundle),
+            )..load(),
+          ),
+        ],
+        child: BlocBuilder<LanguageCubit, AppLanguage>(
+          builder: (context, language) => MaterialApp.router(
+            title: 'Imperia Sushi',
+            debugShowCheckedModeBanner: false,
+            theme: _theme,
+            locale: language.locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: _router,
+          ),
         ),
       ),
     );
