@@ -27,5 +27,36 @@
         "type": "int"
       }
     }
-  }
+  },
+  "checkout": "Պատվերի ձևակերպում",
+  "fulfillment": "Ստացման եղանակ",
+  "delivery": "Առաքում",
+  "pickup": "Ինքնավերցում",
+  "deliveryAddress": "Առաքման հասցե",
+  "pickupAddress": "Երևան, Աթոյան փողոց",
+  "addressRequired": "Մուտքագրեք առաքման հասցեն։",
+  "payment": "Վճարում",
+  "cardToCourier": "Քարտով՝ առաքիչին",
+  "cash": "Կանխիկ",
+  "cutlery": "Քանի՞ անձի համար սպասք դնել",
+  "moreCutlery": "Ավելի շատ անձ",
+  "lessCutlery": "Ավելի քիչ անձ",
+  "whenReady": "Ե՞րբ պատրաստել",
+  "asap": "Որքան հնարավոր է շուտ",
+  "scheduled": "Նշված ժամին",
+  "chooseTime": "Ընտրել ամսաթիվն ու ժամը",
+  "yerevanTime": "Երևանի ժամանակով՝ 11:00–23:00",
+  "invalidTime": "Ընտրեք ապագա ժամ՝ 11:00–23:00 միջակայքում։",
+  "orderNote": "Մեկնաբանություն",
+  "total": "Ընդամենը",
+  "priceFrom": "սկսած {price}",
+  "@priceFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "checkDetails": "Ստուգել տվյալները",
+  "detailsChecked": "Պատվերի տվյալները ստուգված են։"
 }

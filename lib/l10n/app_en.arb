@@ -27,5 +27,36 @@
         "type": "int"
       }
     }
-  }
+  },
+  "checkout": "Checkout",
+  "fulfillment": "Order method",
+  "delivery": "Delivery",
+  "pickup": "Pickup",
+  "deliveryAddress": "Delivery address",
+  "pickupAddress": "Atoyan Street, Yerevan",
+  "addressRequired": "Enter your delivery address.",
+  "payment": "Payment",
+  "cardToCourier": "Card to courier",
+  "cash": "Cash",
+  "cutlery": "Cutlery for how many people?",
+  "moreCutlery": "More people",
+  "lessCutlery": "Fewer people",
+  "whenReady": "When should it be ready?",
+  "asap": "As soon as possible",
+  "scheduled": "Schedule",
+  "chooseTime": "Choose date and time",
+  "yerevanTime": "Yerevan time · 11:00–23:00",
+  "invalidTime": "Choose a future time between 11:00 and 23:00.",
+  "orderNote": "Order notes",
+  "total": "Total",
+  "priceFrom": "from {price}",
+  "@priceFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "checkDetails": "Check details",
+  "detailsChecked": "Order details are valid."
 }
