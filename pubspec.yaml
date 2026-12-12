@@ -66,7 +66,8 @@ flutter:
   generate: true
   assets:
     - assets/brand/imperia-sushi.svg
-    - assets/images/tataki-syake.webp
+    - assets/catalog/menu.json
+    - assets/images/
     - assets/fonts/OFL-PT-Sans.txt
     - assets/fonts/OFL-PT-Serif.txt
     - assets/fonts/OFL-Noto-Sans-Armenian.txt
