@@ -35,6 +35,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('aggregates quantities and clears the badge when cart is empty', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final add = find.widgetWithIcon(FilledButton, Icons.add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(tab('Корзина'));
+    await tester.pumpAndSettle();
+    final remove = find.byTooltip('Убрать порцию · Tataki Syake');
+    expect(remove, findsOneWidget);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Корзина пока пуста'), findsOneWidget);
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+  });
+
   testWidgets('switches languages while retaining the selected tab', (
     tester,
   ) async {

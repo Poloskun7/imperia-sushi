@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../domain/models/menu_item.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../cart/cubit/cart_cubit.dart';
 import '../../core/ui/money_text.dart';
 
 extension MenuCategoryLabel on MenuCategory {
@@ -49,9 +51,20 @@ class MenuItemCard extends StatelessWidget {
                 ),
                 Text(item.name, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 4),
-                Text(
-                  formatAmd(context, item.priceAmd),
-                  style: theme.textTheme.titleMedium,
+                Wrap(
+                  spacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatAmd(context, item.priceAmd),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    IconButton.filled(
+                      tooltip: '${strings.addToCart} · ${item.name}',
+                      onPressed: () => context.read<CartCubit>().add(item),
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
                 ),
                 TextButton.icon(
                   onPressed: () => _openSource(context),

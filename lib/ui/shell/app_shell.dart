@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../cart/cubit/cart_cubit.dart';
 import '../core/cubit/language_cubit.dart';
 
 class AppShell extends StatelessWidget {
@@ -15,6 +16,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final cartCount = context.select((CartCubit cubit) => cubit.state.count);
 
     return Scaffold(
       appBar: AppBar(
@@ -82,13 +84,40 @@ class AppShell extends StatelessWidget {
               label: strings.menu,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.shopping_cart_outlined),
-              selectedIcon: const Icon(Icons.shopping_cart),
+              tooltip: cartCount == 0
+                  ? strings.cart
+                  : strings.cartCount(cartCount),
+              icon: _CartIcon(
+                count: cartCount,
+                icon: Icons.shopping_cart_outlined,
+              ),
+              selectedIcon: _CartIcon(
+                count: cartCount,
+                icon: Icons.shopping_cart,
+              ),
               label: strings.cart,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CartIcon extends StatelessWidget {
+  const _CartIcon({required this.count, required this.icon});
+
+  final int count;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: count > 0,
+      backgroundColor: const Color(0xFFC32132),
+      textColor: Colors.white,
+      label: ExcludeSemantics(child: Text('$count')),
+      child: Icon(icon),
     );
   }
 }

@@ -16,5 +16,16 @@
   "allDishes": "Բոլորը",
   "moreDishes": "Փորձեք նաև",
   "originalPost": "Հրապարակում",
-  "postError": "Չհաջողվեց բացել հրապարակումը։"
+  "postError": "Չհաջողվեց բացել հրապարակումը։",
+  "addToCart": "Ավելացնել",
+  "removeOne": "Պակասեցնել",
+  "foodSubtotal": "Ուտեստների գումար",
+  "cartCount": "Զամբյուղ՝ {count}",
+  "@cartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

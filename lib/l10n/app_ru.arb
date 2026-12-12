@@ -16,5 +16,16 @@
   "allDishes": "Все",
   "moreDishes": "Попробуйте ещё",
   "originalPost": "Публикация",
-  "postError": "Не удалось открыть публикацию."
+  "postError": "Не удалось открыть публикацию.",
+  "addToCart": "Добавить",
+  "removeOne": "Убрать порцию",
+  "foodSubtotal": "Стоимость блюд",
+  "cartCount": "Корзина: {count}",
+  "@cartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
