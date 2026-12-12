@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../domain/models/checkout_draft.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../cart/cubit/cart_cubit.dart';
+import '../core/ui/item_stepper.dart';
+import '../core/ui/money_text.dart';
+
+class CheckoutScreen extends StatefulWidget {
+  const CheckoutScreen({super.key});
+
+  @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  final _address = TextEditingController();
+  final _note = TextEditingController();
+  Fulfillment _fulfillment = Fulfillment.delivery;
+  Payment _payment = Payment.cardToCourier;
+  ReadyWhen _readyWhen = ReadyWhen.asap;
+  int _cutlery = 1;
+  DateTime? _readyAt;
+  Set<CheckoutError> _errors = {};
+
+  CheckoutDraft get _draft => CheckoutDraft(
+    fulfillment: _fulfillment,
+    payment: _payment,
+    readyWhen: _readyWhen,
+    cutlery: _cutlery,
+    address: _fulfillment == Fulfillment.delivery ? _address.text.trim() : '',
+    note: _note.text,
+    readyAt: _readyWhen == ReadyWhen.scheduled ? _readyAt : null,
+  );
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _validate() {
+    final errors = _draft.validate(DateTime.now());
+    setState(() => _errors = errors);
+    if (errors.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.detailsChecked)),
+      );
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final now = CheckoutDraft.yerevanWallTime(DateTime.now());
+    final today = DateTime(now.year, now.month, now.day);
+    final chosen = _readyAt == null
+        ? now
+        : CheckoutDraft.yerevanWallTime(_readyAt!);
+    final selectedDay = DateTime(chosen.year, chosen.month, chosen.day);
+    final day = await showDatePicker(
+      context: context,
+      currentDate: today,
+      initialDate: selectedDay.isBefore(today) ? today : selectedDay,
+      firstDate: today,
+      lastDate: DateTime(today.year + 1, today.month, today.day),
+    );
+    if (!mounted || day == null) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: _readyAt == null
+          ? const TimeOfDay(hour: 12, minute: 0)
+          : TimeOfDay.fromDateTime(chosen),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (!mounted || time == null) return;
+    setState(() {
+      _readyAt = CheckoutDraft.readyAtInUtc(day, time.hour, time.minute);
+      _errors.remove(CheckoutError.invalidTime);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cart = context.watch<CartCubit>().state;
+    final draft = _draft;
+    final pickedTime = _readyAt == null
+        ? null
+        : CheckoutDraft.yerevanWallTime(_readyAt!);
+    final material = MaterialLocalizations.of(context);
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => context.goNamed('cart'),
+            icon: const Icon(Icons.arrow_back),
+            label: Text(strings.cart),
+          ),
+        ),
+        Text(strings.checkout, style: theme.textTheme.headlineMedium),
+        if (cart.isEmpty) ...[
+          const SizedBox(height: 16),
+          Text(strings.cartEmpty),
+        ] else ...[
+          _Options(
+            label: strings.fulfillment,
+            labels: {
+              Fulfillment.delivery: strings.delivery,
+              Fulfillment.pickup: strings.pickup,
+            },
+            value: _fulfillment,
+            onChanged: (value) => setState(() => _fulfillment = value),
+          ),
+          if (draft.isDelivery)
+            TextField(
+              controller: _address,
+              decoration: InputDecoration(
+                labelText: strings.deliveryAddress,
+                errorText: _errors.contains(CheckoutError.missingAddress)
+                    ? strings.addressRequired
+                    : null,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) {
+                if (_errors.contains(CheckoutError.missingAddress)) {
+                  setState(() => _errors.remove(CheckoutError.missingAddress));
+                }
+              },
+            )
+          else
+            Text(strings.pickupAddress),
+          _Options(
+            label: strings.payment,
+            labels: {
+              Payment.cardToCourier: strings.cardToCourier,
+              Payment.cash: strings.cash,
+            },
+            value: _payment,
+            onChanged: (value) => setState(() => _payment = value),
+          ),
+          const SizedBox(height: 20),
+          Text(strings.cutlery, style: theme.textTheme.titleMedium),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ItemStepper(
+              quantity: _cutlery,
+              addLabel: strings.moreCutlery,
+              removeLabel: strings.lessCutlery,
+              onAdd: () => setState(() => _cutlery++),
+              onRemove: _cutlery > 0 ? () => setState(() => _cutlery--) : null,
+            ),
+          ),
+          _Options(
+            label: strings.whenReady,
+            labels: {
+              ReadyWhen.asap: strings.asap,
+              ReadyWhen.scheduled: strings.scheduled,
+            },
+            value: _readyWhen,
+            onChanged: (value) => setState(() => _readyWhen = value),
+          ),
+          if (_readyWhen == ReadyWhen.scheduled) ...[
+            OutlinedButton.icon(
+              onPressed: _pickTime,
+              icon: const Icon(Icons.schedule),
+              label: Text(
+                pickedTime == null
+                    ? strings.chooseTime
+                    : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
+              ),
+            ),
+            Text(strings.yerevanTime),
+            if (_errors.contains(CheckoutError.invalidTime))
+              Text(
+                strings.invalidTime,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+          ],
+          const SizedBox(height: 20),
+          TextField(
+            controller: _note,
+            maxLength: CheckoutDraft.noteLimit,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              labelText: strings.orderNote,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          if (draft.isDelivery)
+            Text(
+              '${strings.delivery} · ${strings.priceFrom(formatAmd(context, draft.minimumFeeAmd))}',
+            ),
+          const SizedBox(height: 8),
+          Text(
+            '${strings.total} · ${draft.isDelivery ? strings.priceFrom(formatAmd(context, cart.totalAmd + draft.minimumFeeAmd)) : formatAmd(context, cart.totalAmd)}',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _validate, child: Text(strings.checkDetails)),
+        ],
+      ],
+    );
+  }
+}
+
+class _Options<T extends Enum> extends StatelessWidget {
+  const _Options({
+    required this.label,
+    required this.labels,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final Map<T, String> labels;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 5,
+            children: [
+              for (final entry in labels.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  selected: value == entry.key,
+                  onSelected: (_) => onChanged(entry.key),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

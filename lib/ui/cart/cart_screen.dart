@@ -57,6 +57,11 @@ class CartScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.goNamed('checkout'),
+            child: Text(strings.checkout),
+          ),
         ],
       ],
     );

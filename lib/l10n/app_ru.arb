@@ -27,5 +27,36 @@
         "type": "int"
       }
     }
-  }
+  },
+  "checkout": "Оформление",
+  "fulfillment": "Способ получения",
+  "delivery": "Доставка",
+  "pickup": "Самовывоз",
+  "deliveryAddress": "Адрес доставки",
+  "pickupAddress": "Ереван, ул. Атояна",
+  "addressRequired": "Введите адрес доставки.",
+  "payment": "Оплата",
+  "cardToCourier": "Картой курьеру",
+  "cash": "Наличными",
+  "cutlery": "Приборы на сколько персон?",
+  "moreCutlery": "Больше персон",
+  "lessCutlery": "Меньше персон",
+  "whenReady": "Когда приготовить?",
+  "asap": "Как можно быстрее",
+  "scheduled": "Ко времени",
+  "chooseTime": "Выбрать дату и время",
+  "yerevanTime": "Время Еревана · 11:00–23:00",
+  "invalidTime": "Выберите будущее время с 11:00 до 23:00.",
+  "orderNote": "Комментарий",
+  "total": "Итого",
+  "priceFrom": "от {price}",
+  "@priceFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "checkDetails": "Проверить данные",
+  "detailsChecked": "Данные заказа проверены."
 }
