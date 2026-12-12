@@ -36,4 +36,19 @@ class Cart {
     }
     return Cart._(items);
   }
+
+  Cart afterSubmitting(Cart submitted) {
+    final remaining = {..._items};
+    for (final entry in submitted._items.entries) {
+      final current = remaining[entry.key];
+      if (current == null) continue;
+      final quantity = current.quantity - entry.value.quantity;
+      if (quantity <= 0) {
+        remaining.remove(entry.key);
+      } else {
+        remaining[entry.key] = CartLine(current.item, quantity);
+      }
+    }
+    return Cart._(remaining);
+  }
 }

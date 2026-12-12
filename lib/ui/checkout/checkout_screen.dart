@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/models/checkout_draft.dart';
+import '../../domain/repositories/order_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../cart/cubit/cart_cubit.dart';
 import '../core/ui/item_stepper.dart';
@@ -24,6 +25,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int _cutlery = 1;
   DateTime? _readyAt;
   Set<CheckoutError> _errors = {};
+  bool _submitting = false;
+  bool _submitted = false;
 
   CheckoutDraft get _draft => CheckoutDraft(
     fulfillment: _fulfillment,
@@ -42,13 +45,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
-  void _validate() {
-    final errors = _draft.validate(DateTime.now());
+  Future<void> _submit() async {
+    if (_submitting || _submitted) return;
+    final cart = context.read<CartCubit>();
+    final snapshot = cart.state;
+    final draft = _draft;
+    final errors = draft.validate(DateTime.now());
     setState(() => _errors = errors);
-    if (errors.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.detailsChecked)),
-      );
+    if (errors.isNotEmpty || snapshot.isEmpty) return;
+    final repository = context.read<OrderRepository>();
+    setState(() => _submitting = true);
+
+    try {
+      await repository.submit(cart: snapshot, draft: draft);
+      if (!cart.isClosed) cart.complete(snapshot);
+      if (mounted) setState(() => _submitted = true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.orderFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -106,8 +125,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             label: Text(strings.cart),
           ),
         ),
-        Text(strings.checkout, style: theme.textTheme.headlineMedium),
-        if (cart.isEmpty) ...[
+        Text(
+          _submitted ? strings.orderConfirmed : strings.checkout,
+          style: theme.textTheme.headlineMedium,
+        ),
+        if (_submitted) ...[
+          const SizedBox(height: 12),
+          Text(strings.localDemo),
+        ] else if (cart.isEmpty) ...[
           const SizedBox(height: 16),
           Text(strings.cartEmpty),
         ] else ...[
@@ -206,7 +231,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _validate, child: Text(strings.checkDetails)),
+          FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: Text(
+              _submitting ? strings.submitting : strings.placeDemoOrder,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(strings.localDemo, style: theme.textTheme.bodySmall),
         ],
       ],
     );

@@ -8,4 +8,5 @@ class CartCubit extends Cubit<Cart> {
 
   void add(MenuItem item) => emit(state.add(item));
   void removeOne(String id) => emit(state.removeOne(id));
+  void complete(Cart submitted) => emit(state.afterSubmitting(submitted));
 }
