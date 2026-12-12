@@ -16,5 +16,16 @@
   "allDishes": "All",
   "moreDishes": "More to try",
   "originalPost": "Original post",
-  "postError": "Could not open the post."
+  "postError": "Could not open the post.",
+  "addToCart": "Add",
+  "removeOne": "Remove one",
+  "foodSubtotal": "Food subtotal",
+  "cartCount": "Cart: {count}",
+  "@cartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

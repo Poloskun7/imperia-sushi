@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/models/menu_item.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+import '../cart/cubit/cart_cubit.dart';
+import '../core/ui/money_text.dart';
 import '../menu/widgets/catalog_content.dart';
 import '../menu/widgets/menu_item_card.dart';
 
@@ -106,11 +109,23 @@ class _Showcase extends StatelessWidget {
                                 style: theme.textTheme.displaySmall,
                               ),
                               const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: onViewMenu,
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(Icons.arrow_forward, size: 18),
-                                label: Text(strings.viewMenu),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        context.read<CartCubit>().add(featured),
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: Text(
+                                      '${strings.addToCart} · ${formatAmd(context, featured.priceAmd)}',
+                                    ),
+                                  ),
+                                  OutlinedButton(
+                                    onPressed: onViewMenu,
+                                    child: Text(strings.viewMenu),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
