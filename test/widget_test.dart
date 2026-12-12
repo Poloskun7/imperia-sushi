@@ -1,30 +1,73 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:imperia_sushi/main.dart';
+import 'package:imperia_sushi/ui/core/cubit/language_cubit.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('opens the three tabs and returns to the showcase', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ImperiaSushiApp());
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Tataki Syake'), findsOneWidget);
+    await tester.tap(find.text('Смотреть меню'));
+    await tester.pumpAndSettle();
+    expect(find.text('Здесь появятся блюда.'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(tab('Корзина'));
+    await tester.pumpAndSettle();
+    expect(find.text('Корзина пока пуста'), findsOneWidget);
+
+    await tester.tap(tab('Витрина'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tataki Syake'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switches languages while retaining the selected tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ImperiaSushiApp());
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Корзина'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Язык приложения'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'Հայերեն'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Զամբյուղը դատարկ է'), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+
+    await tester.tap(find.byTooltip('Հավելվածի լեզուն'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'English'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(tab('Home'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('App language'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'Русский'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Корзина пока пуста'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
