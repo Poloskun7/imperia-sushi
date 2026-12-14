@@ -9,7 +9,6 @@ import 'package:imperia_sushi/domain/models/menu_item.dart';
 import 'package:imperia_sushi/domain/repositories/menu_repository.dart';
 import 'package:imperia_sushi/domain/repositories/order_repository.dart';
 import 'package:imperia_sushi/main.dart';
-import 'package:imperia_sushi/ui/core/cubit/language_cubit.dart';
 
 void main() {
   Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
@@ -72,10 +71,10 @@ void main() {
       if (fulfillment == Fulfillment.pickup) {
         await tester.tap(find.widgetWithText(ChoiceChip, 'Самовывоз'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(TextField, 'Адрес доставки'), findsNothing);
+        expect(find.byKey(const ValueKey('delivery-address')), findsNothing);
       } else {
         await tester.enterText(
-          find.widgetWithText(TextField, 'Адрес доставки'),
+          find.byKey(const ValueKey('delivery-address')),
           'Тестовый адрес, 1',
         );
         await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -101,7 +100,7 @@ void main() {
   ) async {
     final repository = _RecordingOrders(fail: true);
     await pumpCheckout(tester, repository);
-    final address = find.widgetWithText(TextField, 'Адрес доставки');
+    final address = find.byKey(const ValueKey('delivery-address'));
     await tester.enterText(address, 'Тестовый адрес, 1');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -123,6 +122,59 @@ void main() {
     );
   });
 
+  testWidgets('keeps a two-column menu and readable checkout at 320 px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpApp(tester);
+    await tester.tap(tab('Меню'));
+    await tester.pumpAndSettle();
+    final tataki = tester.getTopLeft(find.text('Tataki Syake'));
+    final burger = tester.getTopLeft(find.text('Kani Burger'));
+    expect(burger.dx, greaterThan(tataki.dx));
+
+    await tester.tap(find.byTooltip('Добавить · Tataki Syake'));
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Корзина'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Հայերեն'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ստացման եղանակ'), findsOneWidget);
+    expect(find.text('Քանի՞ անձի համար սպասք դնել'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('uses the prototype palette and layout in the cart', (
+    tester,
+  ) async {
+    await pumpCheckout(tester, _RecordingOrders());
+    final delivery = find.widgetWithText(ChoiceChip, 'Доставка');
+    final address = find.byKey(const ValueKey('delivery-address'));
+    expect(find.text('Tataki Syake'), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(delivery).selected, isTrue);
+    final theme = Theme.of(tester.element(delivery));
+    expect(theme.chipTheme.selectedColor, const Color(0xFFFCF4E5));
+    final textColor = theme.chipTheme.labelStyle!.color! as WidgetStateColor;
+    expect(textColor.resolve({WidgetState.selected}), const Color(0xFF171815));
+    expect(theme.inputDecorationTheme.fillColor, const Color(0xFF121310));
+    expect(theme.colorScheme.primary, const Color(0xFFFFB58C));
+
+    await tester.enterText(address, 'Тестовый адрес, 1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delivery address'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(address).controller!.text,
+      'Тестовый адрес, 1',
+    );
+  });
+
   testWidgets('switches languages while retaining the selected tab', (
     tester,
   ) async {
@@ -136,11 +188,7 @@ void main() {
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Язык приложения'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'Հայերեն'),
-    );
+    await tester.tap(find.byTooltip('Հայերեն'));
     await tester.pumpAndSettle();
     expect(find.text('Զամբյուղը դատարկ է'), findsOneWidget);
     expect(
@@ -148,20 +196,12 @@ void main() {
       2,
     );
 
-    await tester.tap(find.byTooltip('Հավելվածի լեզուն'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'English'),
-    );
+    await tester.tap(find.byTooltip('English'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
     expect(tab('Home'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('App language'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, 'Русский'),
-    );
+    await tester.tap(find.byTooltip('Русский'));
     await tester.pumpAndSettle();
     expect(find.text('Корзина пока пуста'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -200,8 +240,6 @@ Future<void> pumpCheckout(WidgetTester tester, OrderRepository orders) async {
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(NavigationDestination, 'Корзина'));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(FilledButton, 'Оформление'));
-  await tester.pumpAndSettle();
 }
 
 Future<void> submitOrder(WidgetTester tester) async {
@@ -211,6 +249,8 @@ Future<void> submitOrder(WidgetTester tester) async {
     180,
     scrollable: find.byType(Scrollable).first,
   );
+  await tester.ensureVisible(submit);
+  await tester.pumpAndSettle();
   await tester.tap(submit);
   await tester.pumpAndSettle();
 }

@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 
 import '../ui/cart/cart_screen.dart';
-import '../ui/checkout/checkout_screen.dart';
 import '../ui/menu/menu_screen.dart';
 import '../ui/shell/app_shell.dart';
 import '../ui/showcase/showcase_screen.dart';
@@ -40,7 +39,7 @@ GoRouter createAppRouter() {
                   GoRoute(
                     path: 'checkout',
                     name: 'checkout',
-                    builder: (context, state) => const CheckoutScreen(),
+                    redirect: (context, state) => '/cart',
                   ),
                 ],
               ),

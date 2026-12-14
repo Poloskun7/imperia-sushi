@@ -24,16 +24,24 @@ class MenuItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final strings = AppLocalizations.of(context)!;
+    final compact = MediaQuery.sizeOf(context).width <= 620;
 
     return Card(
       margin: EdgeInsets.zero,
+      elevation: 0,
+      color: colors.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AspectRatio(
-            aspectRatio: 2,
+            aspectRatio: compact ? 1.4 : 1.85,
             child: Image.asset(
               item.imageAsset,
               fit: BoxFit.cover,
@@ -41,35 +49,46 @@ class MenuItemCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+            padding: EdgeInsets.all(compact ? 9 : 13),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   item.category.label(strings),
-                  style: theme.textTheme.labelMedium,
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-                Text(item.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Text(item.name, style: theme.textTheme.titleMedium),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.onSurfaceVariant,
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: () => _openSource(context),
+                  icon: const Icon(Icons.open_in_new, size: 13),
+                  iconAlignment: IconAlignment.end,
+                  label: Text(strings.originalPost),
+                ),
+                Row(
                   children: [
-                    Text(
-                      formatAmd(context, item.priceAmd),
-                      style: theme.textTheme.titleMedium,
+                    Expanded(
+                      child: Text(
+                        formatAmd(context, item.priceAmd),
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
                     IconButton.filled(
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(36),
+                        padding: const EdgeInsets.all(7),
+                        iconSize: 19,
+                      ),
                       tooltip: '${strings.addToCart} · ${item.name}',
                       onPressed: () => context.read<CartCubit>().add(item),
                       icon: const Icon(Icons.add),
                     ),
                   ],
-                ),
-                TextButton.icon(
-                  onPressed: () => _openSource(context),
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: Text(strings.originalPost),
                 ),
               ],
             ),

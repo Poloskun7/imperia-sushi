@@ -28,7 +28,6 @@
       }
     }
   },
-  "checkout": "Checkout",
   "fulfillment": "Order method",
   "delivery": "Delivery",
   "pickup": "Pickup",
@@ -61,5 +60,7 @@
   "submitting": "Placing order…",
   "orderConfirmed": "Demo order complete",
   "localDemo": "Demo mode. The restaurant receives no order.",
-  "orderFailed": "Could not complete the order. Try again."
+  "orderFailed": "Could not complete the order. Try again.",
+  "addressHint": "Street, building, apartment",
+  "noteHint": "For example, call at the entrance"
 }
