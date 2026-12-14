@@ -130,7 +130,7 @@ class _LanguagePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = context.watch<LanguageCubit>().state;
+    final selected = Localizations.localeOf(context);
     final strings = AppLocalizations.of(context)!;
 
     final colors = Theme.of(context).colorScheme;
@@ -147,18 +147,18 @@ class _LanguagePicker extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final language in AppLanguage.values.reversed)
+              for (final language in AppLanguage.values)
                 Semantics(
-                  selected: selected == language,
+                  selected: selected == language.locale,
                   child: Tooltip(
                     message: language.label,
                     excludeFromSemantics: true,
                     child: TextButton(
                       style: TextButton.styleFrom(
-                        foregroundColor: selected == language
+                        foregroundColor: selected == language.locale
                             ? colors.onSecondaryContainer
                             : colors.onSurface,
-                        backgroundColor: selected == language
+                        backgroundColor: selected == language.locale
                             ? colors.secondaryContainer
                             : Colors.transparent,
                         minimumSize: const Size(32, 36),

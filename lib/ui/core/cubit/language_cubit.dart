@@ -13,8 +13,8 @@ enum AppLanguage {
   final String code;
 }
 
-class LanguageCubit extends Cubit<AppLanguage> {
-  LanguageCubit() : super(AppLanguage.russian);
+class LanguageCubit extends Cubit<AppLanguage?> {
+  LanguageCubit() : super(null);
 
   void select(AppLanguage language) => emit(language);
 }

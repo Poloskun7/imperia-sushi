@@ -50,14 +50,19 @@ class _ImperiaSushiAppState extends State<ImperiaSushiApp> {
             )..load(),
           ),
         ],
-        child: BlocBuilder<LanguageCubit, AppLanguage>(
+        child: BlocBuilder<LanguageCubit, AppLanguage?>(
           builder: (context, language) => MaterialApp.router(
             title: 'Imperia Sushi',
             debugShowCheckedModeBanner: false,
             theme: _theme,
-            locale: language.locale,
+            locale: language?.locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+            supportedLocales: [
+              AppLanguage.russian.locale,
+              ...AppLocalizations.supportedLocales.where(
+                (locale) => locale != AppLanguage.russian.locale,
+              ),
+            ],
             routerConfig: _router,
           ),
         ),

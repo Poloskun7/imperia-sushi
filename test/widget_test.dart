@@ -175,6 +175,57 @@ void main() {
     );
   });
 
+  testWidgets(
+    'uses device locale preferences and displays languages in order',
+    (tester) async {
+      final dispatcher = tester.binding.platformDispatcher;
+      await pumpApp(
+        tester,
+        systemLocales: const [Locale('hy', 'AM'), Locale('ru', 'RU')],
+      );
+
+      final armenian = find.byTooltip('Հայերեն');
+      final english = find.byTooltip('English');
+      final russian = find.byTooltip('Русский');
+      expect(
+        tester.getCenter(armenian).dx,
+        lessThan(tester.getCenter(english).dx),
+      );
+      expect(
+        tester.getCenter(english).dx,
+        lessThan(tester.getCenter(russian).dx),
+      );
+      expect(find.text('Գլխավոր'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: armenian,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.selected == true,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      dispatcher.localesTestValue = const [
+        Locale('de', 'DE'),
+        Locale('en', 'GB'),
+      ];
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsOneWidget);
+
+      dispatcher.localesTestValue = const [Locale('de', 'DE')];
+      await tester.pumpAndSettle();
+      expect(find.text('Витрина'), findsOneWidget);
+
+      await tester.tap(armenian);
+      await tester.pumpAndSettle();
+      dispatcher.localesTestValue = const [Locale('en', 'US')];
+      await tester.pumpAndSettle();
+      expect(find.text('Գլխավոր'), findsOneWidget);
+    },
+  );
+
   testWidgets('switches languages while retaining the selected tab', (
     tester,
   ) async {
@@ -208,7 +259,14 @@ void main() {
   });
 }
 
-Future<void> pumpApp(WidgetTester tester, {OrderRepository? orders}) async {
+Future<void> pumpApp(
+  WidgetTester tester, {
+  OrderRepository? orders,
+  List<Locale> systemLocales = const [Locale('ru', 'RU')],
+}) async {
+  final dispatcher = tester.binding.platformDispatcher;
+  dispatcher.localesTestValue = systemLocales;
+  addTearDown(dispatcher.clearLocalesTestValue);
   final items = await tester.runAsync(
     () => AssetMenuRepository(bundle: rootBundle).loadMenu(),
   );
