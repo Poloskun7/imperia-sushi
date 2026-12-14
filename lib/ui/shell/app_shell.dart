@@ -18,18 +18,21 @@ class AppShell extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final cartCount = context.select((CartCubit cubit) => cubit.state.count);
 
+    final compact = MediaQuery.sizeOf(context).width <= 620;
+    final logoSize = compact ? 51.0 : 64.0;
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFF10110F),
-        toolbarHeight: 76,
+        toolbarHeight: compact ? 66 : 78,
         shape: Border(bottom: BorderSide(color: colors.outlineVariant)),
         titleSpacing: 16,
         title: Row(
           children: [
             SizedBox(
-              width: 56,
-              height: 56,
+              width: logoSize,
+              height: logoSize,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(7),
                 child: SvgPicture.asset(
@@ -38,7 +41,7 @@ class AppShell extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: compact ? 7 : 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,27 +133,47 @@ class _LanguagePicker extends StatelessWidget {
     final selected = context.watch<LanguageCubit>().state;
     final strings = AppLocalizations.of(context)!;
 
-    return PopupMenuButton<AppLanguage>(
-      tooltip: strings.language,
-      initialValue: selected,
-      onSelected: context.read<LanguageCubit>().select,
-      itemBuilder: (_) => [
-        for (final language in AppLanguage.values)
-          CheckedPopupMenuItem(
-            value: language,
-            checked: selected == language,
-            child: Text(language.label),
-          ),
-      ],
-      child: ExcludeSemantics(
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: strings.language,
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(30),
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          padding: const EdgeInsets.all(2),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.language, size: 19),
-              const SizedBox(width: 6),
-              Text(selected.code),
-              const Icon(Icons.arrow_drop_down),
+              for (final language in AppLanguage.values.reversed)
+                Semantics(
+                  selected: selected == language,
+                  child: Tooltip(
+                    message: language.label,
+                    excludeFromSemantics: true,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: selected == language
+                            ? colors.onSecondaryContainer
+                            : colors.onSurface,
+                        backgroundColor: selected == language
+                            ? colors.secondaryContainer
+                            : Colors.transparent,
+                        minimumSize: const Size(32, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                      ),
+                      onPressed: () =>
+                          context.read<LanguageCubit>().select(language),
+                      child: Semantics(
+                        label: language.label,
+                        excludeSemantics: true,
+                        child: Text(language.code),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

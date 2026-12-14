@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/menu_item.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../core/ui/night_bar_page.dart';
 import 'widgets/catalog_content.dart';
+import 'widgets/menu_grid.dart';
 import 'widgets/menu_item_card.dart';
 
 class MenuScreen extends StatefulWidget {
@@ -25,8 +27,7 @@ class _MenuScreenState extends State<MenuScreen> {
             ? items
             : items.where((item) => item.category == _category);
 
-        return ListView(
-          padding: const EdgeInsets.all(16),
+        return NightBarPage(
           children: [
             Text(
               strings.menu,
@@ -46,17 +47,10 @@ class _MenuScreenState extends State<MenuScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            if (filtered.isEmpty) Text(strings.menuEmpty),
-            for (final item in filtered)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: MenuItemCard(key: ValueKey(item.id), item: item),
-                  ),
-                ),
-              ),
+            if (filtered.isEmpty)
+              Text(strings.menuEmpty)
+            else
+              MenuGrid(items: filtered),
           ],
         );
       },

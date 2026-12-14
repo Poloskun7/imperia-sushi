@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../domain/models/cart.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../checkout/checkout_screen.dart';
 import '../core/ui/item_stepper.dart';
 import '../core/ui/money_text.dart';
 import 'cubit/cart_cubit.dart';
@@ -13,56 +13,11 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final cart = context.watch<CartCubit>().state;
-
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(strings.cart, style: theme.textTheme.headlineMedium),
-        if (cart.isEmpty) ...[
-          const SizedBox(height: 36),
-          Icon(
-            Icons.shopping_cart_outlined,
-            size: 40,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            strings.cartEmpty,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 18),
-          Center(
-            child: OutlinedButton(
-              onPressed: () => context.goNamed('menu'),
-              child: Text(strings.viewMenu),
-            ),
-          ),
-        ] else ...[
-          const SizedBox(height: 16),
-          for (final line in cart.lines)
-            _CartItem(key: ValueKey(line.item.id), line: line),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Text(strings.foodSubtotal, style: theme.textTheme.titleMedium),
-              Text(
-                formatAmd(context, cart.totalAmd),
-                style: theme.textTheme.titleLarge,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => context.goNamed('checkout'),
-            child: Text(strings.checkout),
-          ),
-        ],
+    return CheckoutScreen(
+      cartItems: [
+        for (final line in cart.lines)
+          _CartItem(key: ValueKey(line.item.id), line: line),
       ],
     );
   }
@@ -78,16 +33,23 @@ class _CartItem extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final cart = context.read<CartCubit>();
     final item = line.item;
-    return Card(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 item.imageAsset,
-                width: 56,
+                width: 62,
                 height: 56,
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
@@ -98,7 +60,10 @@ class _CartItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.name),
+                  Text(
+                    item.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   Text(formatAmd(context, line.totalAmd)),
                 ],
               ),
