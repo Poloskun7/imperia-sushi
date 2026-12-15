@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NightBarPage extends StatelessWidget {
   const NightBarPage({required this.children, this.maxWidth = 940, super.key});

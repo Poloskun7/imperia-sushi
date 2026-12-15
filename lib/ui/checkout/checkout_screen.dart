@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/checkout_draft.dart';
 import '../../domain/repositories/order_repository.dart';
@@ -218,13 +218,12 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                       key: const ValueKey('delivery-address'),
                       controller: _address,
                       maxLength: 200,
-                      buildCounter:
-                          (
-                            _, {
-                            required currentLength,
-                            required isFocused,
-                            maxLength,
-                          }) => null,
+                      buildCounter: (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
                       decoration: InputDecoration(
                         hintText: strings.addressHint,
                         errorText:
