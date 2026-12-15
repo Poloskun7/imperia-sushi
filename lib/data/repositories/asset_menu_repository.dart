@@ -7,7 +7,7 @@ import '../../domain/repositories/menu_repository.dart';
 import '../models/bundled_menu_item.dart';
 
 class AssetMenuRepository implements MenuRepository {
-  const AssetMenuRepository({required AssetBundle bundle}) : _bundle = bundle;
+  const AssetMenuRepository({required this._bundle});
 
   final AssetBundle _bundle;
 

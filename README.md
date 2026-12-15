@@ -6,7 +6,7 @@ Flutter mobile application for Imperia Sushi in Yerevan.
 
 ## Local checks
 
-Use Flutter 3.41.7 stable (Dart 3.11.5). Run from the project root:
+Use Flutter 3.50.3 stable (bundled Dart 3.14.3). Run from the project root:
 
 ```sh
 flutter pub get --enforce-lockfile

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperia_sushi/data/repositories/asset_menu_repository.dart';
@@ -11,9 +10,13 @@ import 'package:imperia_sushi/domain/repositories/order_repository.dart';
 import 'package:imperia_sushi/main.dart';
 import 'package:imperia_sushi/ui/account/legal_document.dart';
 import 'package:imperia_sushi/ui/menu/widgets/menu_item_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
+  Finder languageButton(String label) => find.byWidgetPredicate(
+    (widget) => widget is Tooltip && widget.message == label,
+  );
 
   testWidgets('opens the three tabs and returns to the showcase', (
     tester,
@@ -144,7 +147,7 @@ void main() {
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
     await openCheckoutAndSignIn(tester);
-    await tester.tap(find.byTooltip('Հայերեն'));
+    await tester.tap(languageButton('Հայերեն'));
     await tester.pumpAndSettle();
     expect(find.text('Ստացման եղանակ'), findsOneWidget);
     expect(find.text('Քանի՞ անձի համար սպասք դնել'), findsOneWidget);
@@ -169,7 +172,7 @@ void main() {
     await tester.enterText(address, 'Тестовый адрес, 1');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('English'));
+    await tester.tap(languageButton('English'));
     await tester.pumpAndSettle();
     expect(find.text('Delivery address'), findsOneWidget);
     expect(
@@ -187,9 +190,9 @@ void main() {
         systemLocales: const [Locale('hy', 'AM'), Locale('ru', 'RU')],
       );
 
-      final armenian = find.byTooltip('Հայերեն');
-      final english = find.byTooltip('English');
-      final russian = find.byTooltip('Русский');
+      final armenian = languageButton('Հայերեն');
+      final english = languageButton('English');
+      final russian = languageButton('Русский');
       expect(
         tester.getCenter(armenian).dx,
         lessThan(tester.getCenter(english).dx),
@@ -353,7 +356,7 @@ void main() {
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Հայերեն'));
+    await tester.tap(languageButton('Հայերեն'));
     await tester.pumpAndSettle();
     expect(find.text('Զամբյուղը դատարկ է'), findsOneWidget);
     expect(
@@ -361,12 +364,12 @@ void main() {
       2,
     );
 
-    await tester.tap(find.byTooltip('English'));
+    await tester.tap(languageButton('English'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
     expect(tab('Home'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Русский'));
+    await tester.tap(languageButton('Русский'));
     await tester.pumpAndSettle();
     expect(find.text('Корзина пока пуста'), findsOneWidget);
     expect(tester.takeException(), isNull);
