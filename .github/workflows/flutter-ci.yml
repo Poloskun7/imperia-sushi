@@ -18,7 +18,13 @@ jobs:
           channel: stable
           flutter-version: '3.50.3'
           cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test testing
       - run: flutter analyze --fatal-infos --no-pub
       - run: flutter test --no-pub
+      - name: Build Android debug APK
+        run: flutter build apk --debug --target-platform android-arm64 --no-pub
