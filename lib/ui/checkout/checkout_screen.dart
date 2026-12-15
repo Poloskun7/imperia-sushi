@@ -3,25 +3,36 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../domain/models/cart.dart';
 import '../../domain/models/checkout_draft.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../account/auth_screen.dart';
+import '../account/session_cubit.dart';
 import '../cart/cubit/cart_cubit.dart';
 import '../core/ui/item_stepper.dart';
 import '../core/ui/money_text.dart';
 import '../core/ui/night_bar_page.dart';
+import '../core/ui/night_bar_panel.dart';
 
-class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({required this.cartItems, super.key});
-
-  final List<Widget> cartItems;
+class CheckoutScreen extends StatelessWidget {
+  const CheckoutScreen({super.key});
 
   @override
-  State<CheckoutScreen> createState() => _CheckoutScreenState();
+  Widget build(BuildContext context) {
+    return context.watch<SessionCubit>().state == null
+        ? const AuthScreen(backTo: 'cart')
+        : const _CheckoutForm();
+  }
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> {
+class _CheckoutForm extends StatefulWidget {
+  const _CheckoutForm();
+
+  @override
+  State<_CheckoutForm> createState() => _CheckoutFormState();
+}
+
+class _CheckoutFormState extends State<_CheckoutForm> {
   final _address = TextEditingController();
   final _note = TextEditingController();
   final _addressField = GlobalKey();
@@ -145,187 +156,215 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         : CheckoutDraft.yerevanWallTime(_readyAt!);
     final material = MaterialLocalizations.of(context);
 
-    return BlocListener<CartCubit, Cart>(
-      listenWhen: (previous, current) => previous.isEmpty && !current.isEmpty,
-      listener: (_, _) => setState(() => _submitted = false),
-      child: NightBarPage(
-        maxWidth: 620,
-        children: [
-          Text(
-            _submitted ? strings.orderConfirmed : strings.cart,
-            style: theme.textTheme.headlineMedium,
+    return NightBarPage(
+      maxWidth: 620,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => context.goNamed('cart'),
+            icon: const Icon(Icons.arrow_back, size: 18),
+            label: Text(strings.cart),
           ),
-          if (cart.isEmpty || _submitted) ...[
-            const SizedBox(height: 24),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Icon(
-                _submitted
-                    ? Icons.check_circle_outline
-                    : Icons.shopping_cart_outlined,
-                size: 40,
-                color: theme.colorScheme.primary,
-              ),
+        ),
+        Text(
+          _submitted ? strings.orderConfirmed : strings.checkout,
+          style: theme.textTheme.headlineMedium,
+        ),
+        if (cart.isEmpty || _submitted) ...[
+          const SizedBox(height: 24),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Icon(
+              _submitted
+                  ? Icons.check_circle_outline
+                  : Icons.shopping_cart_outlined,
+              size: 40,
+              color: theme.colorScheme.primary,
             ),
-            const SizedBox(height: 12),
-            Text(_submitted ? strings.localDemo : strings.cartEmpty),
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: () => context.goNamed('menu'),
-              child: Text(strings.viewMenu),
-            ),
-          ] else ...[
-            ...widget.cartItems,
-            _Options(
-              label: strings.fulfillment,
-              labels: {
-                Fulfillment.delivery: strings.delivery,
-                Fulfillment.pickup: strings.pickup,
-              },
-              value: _fulfillment,
-              onChanged: (value) => setState(() => _fulfillment = value),
-            ),
-            if (draft.isDelivery) ...[
-              Text(strings.deliveryAddress, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
-              Semantics(
-                key: _addressField,
-                label: strings.deliveryAddress,
-                child: TextField(
-                  key: const ValueKey('delivery-address'),
-                  controller: _address,
-                  maxLength: 200,
-                  buildCounter:
-                      (
-                        _, {
-                        required currentLength,
-                        required isFocused,
-                        maxLength,
-                      }) => null,
-                  decoration: InputDecoration(
-                    hintText: strings.addressHint,
-                    errorText: _errors.contains(CheckoutError.missingAddress)
-                        ? strings.addressRequired
-                        : null,
-                  ),
-                  onChanged: (_) {
-                    if (_errors.contains(CheckoutError.missingAddress)) {
-                      setState(
-                        () => _errors.remove(CheckoutError.missingAddress),
-                      );
-                    }
+          ),
+          const SizedBox(height: 12),
+          if (!_submitted) Text(strings.cartEmpty),
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: () => context.goNamed('menu'),
+            child: Text(strings.viewMenu),
+          ),
+        ] else ...[
+          const SizedBox(height: 14),
+          NightBarPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Options(
+                  label: strings.fulfillment,
+                  labels: {
+                    Fulfillment.delivery: strings.delivery,
+                    Fulfillment.pickup: strings.pickup,
                   },
+                  value: _fulfillment,
+                  onChanged: (value) => setState(() => _fulfillment = value),
                 ),
-              ),
-            ] else
-              _Panel(child: Text(strings.pickupAddress)),
-            _Options(
-              label: strings.payment,
-              labels: {
-                Payment.cardToCourier: strings.cardToCourier,
-                Payment.cash: strings.cash,
-              },
-              value: _payment,
-              onChanged: (value) => setState(() => _payment = value),
-            ),
-            const SizedBox(height: 12),
-            _Panel(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      strings.cutlery,
-                      style: theme.textTheme.titleMedium,
+                if (draft.isDelivery) ...[
+                  Text(
+                    strings.deliveryAddress,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Semantics(
+                    key: _addressField,
+                    label: strings.deliveryAddress,
+                    child: TextField(
+                      key: const ValueKey('delivery-address'),
+                      controller: _address,
+                      maxLength: 200,
+                      buildCounter:
+                          (
+                            _, {
+                            required currentLength,
+                            required isFocused,
+                            maxLength,
+                          }) => null,
+                      decoration: InputDecoration(
+                        hintText: strings.addressHint,
+                        errorText:
+                            _errors.contains(CheckoutError.missingAddress)
+                            ? strings.addressRequired
+                            : null,
+                      ),
+                      onChanged: (_) {
+                        if (_errors.contains(CheckoutError.missingAddress)) {
+                          setState(
+                            () => _errors.remove(CheckoutError.missingAddress),
+                          );
+                        }
+                      },
                     ),
                   ),
-                  ItemStepper(
-                    quantity: _cutlery,
-                    addLabel: strings.moreCutlery,
-                    removeLabel: strings.lessCutlery,
-                    onAdd: () => setState(() => _cutlery++),
-                    onRemove: _cutlery > 0
-                        ? () => setState(() => _cutlery--)
-                        : null,
+                ] else
+                  NightBarPanel(child: Text(strings.pickupAddress)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          NightBarPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Options(
+                  label: strings.payment,
+                  labels: {
+                    Payment.cardToCourier: strings.cardToCourier,
+                    Payment.cash: strings.cash,
+                  },
+                  value: _payment,
+                  onChanged: (value) => setState(() => _payment = value),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          NightBarPanel(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    strings.cutlery,
+                    style: theme.textTheme.titleMedium,
                   ),
+                ),
+                ItemStepper(
+                  quantity: _cutlery,
+                  addLabel: strings.moreCutlery,
+                  removeLabel: strings.lessCutlery,
+                  onAdd: () => setState(() => _cutlery++),
+                  onRemove: _cutlery > 0
+                      ? () => setState(() => _cutlery--)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          NightBarPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Options(
+                  label: strings.whenReady,
+                  labels: {
+                    ReadyWhen.asap: strings.asap,
+                    ReadyWhen.scheduled: strings.scheduled,
+                  },
+                  value: _readyWhen,
+                  onChanged: (value) => setState(() => _readyWhen = value),
+                ),
+                if (_readyWhen == ReadyWhen.scheduled) ...[
+                  OutlinedButton.icon(
+                    key: _timeField,
+                    onPressed: _pickTime,
+                    icon: const Icon(Icons.schedule),
+                    label: Text(
+                      pickedTime == null
+                          ? strings.chooseTime
+                          : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
+                    ),
+                  ),
+                  Text(strings.yerevanTime),
+                  if (_errors.contains(CheckoutError.invalidTime))
+                    Text(
+                      strings.invalidTime,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
                 ],
-              ),
+              ],
             ),
-            _Options(
-              label: strings.whenReady,
-              labels: {
-                ReadyWhen.asap: strings.asap,
-                ReadyWhen.scheduled: strings.scheduled,
-              },
-              value: _readyWhen,
-              onChanged: (value) => setState(() => _readyWhen = value),
+          ),
+          const SizedBox(height: 12),
+          const SizedBox(height: 20),
+          Text(strings.orderNote, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Semantics(
+            label: strings.orderNote,
+            child: TextField(
+              controller: _note,
+              maxLength: CheckoutDraft.noteLimit,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
+              minLines: 3,
+              maxLines: 4,
+              decoration: InputDecoration(hintText: strings.noteHint),
             ),
-            if (_readyWhen == ReadyWhen.scheduled) ...[
-              OutlinedButton.icon(
-                key: _timeField,
-                onPressed: _pickTime,
-                icon: const Icon(Icons.schedule),
-                label: Text(
-                  pickedTime == null
-                      ? strings.chooseTime
-                      : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
-                ),
-              ),
-              Text(strings.yerevanTime),
-              if (_errors.contains(CheckoutError.invalidTime))
-                Text(
-                  strings.invalidTime,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-            ],
-            const SizedBox(height: 20),
-            Text(strings.orderNote, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 6),
-            Semantics(
-              label: strings.orderNote,
-              child: TextField(
-                controller: _note,
-                maxLength: CheckoutDraft.noteLimit,
-                maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                minLines: 3,
-                maxLines: 4,
-                decoration: InputDecoration(hintText: strings.noteHint),
-              ),
-            ),
+          ),
+          _AmountRow(
+            label: strings.foodSubtotal,
+            amount: formatAmd(context, cart.totalAmd),
+          ),
+          if (draft.isDelivery)
             _AmountRow(
-              label: strings.foodSubtotal,
-              amount: formatAmd(context, cart.totalAmd),
-            ),
-            if (draft.isDelivery)
-              _AmountRow(
-                label: strings.delivery,
-                amount: strings.priceFrom(
-                  formatAmd(context, draft.minimumFeeAmd),
-                ),
-              ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            _AmountRow(
-              label: strings.total,
-              amount: draft.isDelivery
-                  ? strings.priceFrom(
-                      formatAmd(context, cart.totalAmd + draft.minimumFeeAmd),
-                    )
-                  : formatAmd(context, cart.totalAmd),
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: Text(
-                _submitting ? strings.submitting : strings.placeDemoOrder,
+              label: strings.delivery,
+              amount: strings.priceFrom(
+                formatAmd(context, draft.minimumFeeAmd),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(strings.localDemo, style: theme.textTheme.bodySmall),
-          ],
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          _AmountRow(
+            label: strings.total,
+            amount: draft.isDelivery
+                ? strings.priceFrom(
+                    formatAmd(context, cart.totalAmd + draft.minimumFeeAmd),
+                  )
+                : formatAmd(context, cart.totalAmd),
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: Text(_submitting ? strings.submitting : strings.placeOrder),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -346,7 +385,7 @@ class _Options<T extends Enum> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -366,26 +405,6 @@ class _Options<T extends Enum> extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: child,
     );
   }
 }

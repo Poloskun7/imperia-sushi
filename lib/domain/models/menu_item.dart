@@ -8,6 +8,8 @@ class MenuItem {
     required this.priceAmd,
     required this.imageAsset,
     required this.sourceUrl,
+    this.weightGrams,
+    this.nutrition,
   });
 
   final String id;
@@ -19,4 +21,15 @@ class MenuItem {
 
   final String imageAsset;
   final Uri sourceUrl;
+  final int? weightGrams;
+  final ProductNutrition? nutrition;
+}
+
+class ProductNutrition {
+  const ProductNutrition({this.kcal, this.protein, this.fat, this.carbs});
+
+  final num? kcal;
+  final num? protein;
+  final num? fat;
+  final num? carbs;
 }

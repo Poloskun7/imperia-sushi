@@ -9,6 +9,7 @@ import 'domain/repositories/menu_repository.dart';
 import 'domain/repositories/order_repository.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'routing/app_router.dart';
+import 'ui/account/session_cubit.dart';
 import 'ui/cart/cubit/cart_cubit.dart';
 import 'ui/core/cubit/language_cubit.dart';
 import 'ui/core/themes/night_bar_theme.dart';
@@ -44,6 +45,7 @@ class _ImperiaSushiAppState extends State<ImperiaSushiApp> {
         providers: [
           BlocProvider(create: (_) => LanguageCubit()),
           BlocProvider(create: (_) => CartCubit()),
+          BlocProvider(create: (_) => SessionCubit()),
           BlocProvider(
             create: (_) => MenuCubit(
               widget.menuRepository ?? AssetMenuRepository(bundle: rootBundle),

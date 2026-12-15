@@ -42,6 +42,8 @@ dependencies:
   intl: ^0.20.2
   url_launcher: ^6.3.2
   characters: ^1.4.0
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
 
 dev_dependencies:
   flutter_test:
@@ -70,18 +72,12 @@ flutter:
     - assets/brand/imperia-sushi.svg
     - assets/catalog/menu.json
     - assets/images/
-    - assets/fonts/OFL-PT-Sans.txt
-    - assets/fonts/OFL-PT-Serif.txt
+    - assets/fonts/OFL-Manrope.txt
     - assets/fonts/OFL-Noto-Sans-Armenian.txt
   fonts:
-    - family: PT Sans
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/PT-Sans-Regular.ttf
-        - asset: assets/fonts/PT-Sans-Bold.ttf
-          weight: 700
-    - family: PT Serif
-      fonts:
-        - asset: assets/fonts/PT-Serif-Regular.ttf
+        - asset: assets/fonts/Manrope.ttf
     - family: Noto Sans Armenian
       fonts:
         - asset: assets/fonts/Noto-Sans-Armenian.ttf
