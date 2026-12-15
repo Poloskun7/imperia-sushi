@@ -74,7 +74,10 @@ class AppShell extends StatelessWidget {
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: navigationShell.goBranch,
+          onDestinationSelected: (index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          ),
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home_outlined),
@@ -100,6 +103,10 @@ class AppShell extends StatelessWidget {
               ),
               label: strings.cart,
             ),
+            NavigationDestination(
+              icon: const Icon(Icons.more_horiz),
+              label: strings.more,
+            ),
           ],
         ),
       ),
@@ -117,8 +124,8 @@ class _CartIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return Badge(
       isLabelVisible: count > 0,
-      backgroundColor: const Color(0xFFC32132),
-      textColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      textColor: Theme.of(context).colorScheme.onPrimary,
       label: ExcludeSemantics(child: Text('$count')),
       child: Icon(icon),
     );

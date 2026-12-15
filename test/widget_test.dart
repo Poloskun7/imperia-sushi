@@ -9,6 +9,8 @@ import 'package:imperia_sushi/domain/models/menu_item.dart';
 import 'package:imperia_sushi/domain/repositories/menu_repository.dart';
 import 'package:imperia_sushi/domain/repositories/order_repository.dart';
 import 'package:imperia_sushi/main.dart';
+import 'package:imperia_sushi/ui/account/legal_document.dart';
+import 'package:imperia_sushi/ui/menu/widgets/menu_item_card.dart';
 
 void main() {
   Finder tab(String label) => find.widgetWithText(NavigationDestination, label);
@@ -32,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Корзина пока пуста'), findsOneWidget);
 
-    await tester.tap(tab('Витрина'));
+    await tester.tap(tab('Главная'));
     await tester.pumpAndSettle();
     expect(find.text('Tataki Syake'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -87,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
       await submitOrder(tester);
 
-      expect(find.text('Демо-заказ оформлен'), findsOneWidget);
+      expect(find.text('Заказ оформлен'), findsOneWidget);
       expect(repository.draft!.fulfillment, fulfillment);
       expect(repository.draft!.payment, Payment.cash);
       expect(repository.cart!.count, 1);
@@ -141,6 +143,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
+    await openCheckoutAndSignIn(tester);
     await tester.tap(find.byTooltip('Հայերեն'));
     await tester.pumpAndSettle();
     expect(find.text('Ստացման եղանակ'), findsOneWidget);
@@ -154,7 +157,7 @@ void main() {
     await pumpCheckout(tester, _RecordingOrders());
     final delivery = find.widgetWithText(ChoiceChip, 'Доставка');
     final address = find.byKey(const ValueKey('delivery-address'));
-    expect(find.text('Tataki Syake'), findsOneWidget);
+    expect(find.text('Оформление заказа'), findsOneWidget);
     expect(tester.widget<ChoiceChip>(delivery).selected, isTrue);
     final theme = Theme.of(tester.element(delivery));
     expect(theme.chipTheme.selectedColor, const Color(0xFFFCF4E5));
@@ -216,7 +219,7 @@ void main() {
 
       dispatcher.localesTestValue = const [Locale('de', 'DE')];
       await tester.pumpAndSettle();
-      expect(find.text('Витрина'), findsOneWidget);
+      expect(find.text('Главная'), findsOneWidget);
 
       await tester.tap(armenian);
       await tester.pumpAndSettle();
@@ -225,6 +228,117 @@ void main() {
       expect(find.text('Գլխավոր'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'requires both documents before registration and allows opening each',
+    (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('Ещё'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Личный кабинет'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Регистрация'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('account-phone')),
+        '+374 00 123456',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('account-name')),
+        'Тест',
+      );
+      final submit = find.byKey(const ValueKey('submit-auth'));
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      for (final title in [
+        'Политика конфиденциальности',
+        'Согласие на обработку данных',
+      ]) {
+        await tester.tap(find.widgetWithText(TextButton, title));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Закрыть'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const ValueKey(LegalDocument.privacy)));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey(LegalDocument.consent)));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('Тест'), findsOneWidget);
+      expect(find.text('+37400123456'), findsOneWidget);
+    },
+  );
+
+  testWidgets('caps grid titles at two lines and opens the full product', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.localesTestValue = const [Locale('ru', 'RU')];
+    addTearDown(dispatcher.clearLocalesTestValue);
+    final loaded = await tester.runAsync(
+      () => AssetMenuRepository(bundle: rootBundle).loadMenu(),
+    );
+    final item = loaded!.first;
+    const longName =
+        'Очень длинное название суши с дополнительными ингредиентами и соусом';
+    await tester.pumpWidget(
+      ImperiaSushiApp(
+        menuRepository: _LoadedMenu([
+          MenuItem(
+            id: item.id,
+            name: longName,
+            category: item.category,
+            priceAmd: item.priceAmd,
+            imageAsset: item.imageAsset,
+            sourceUrl: item.sourceUrl,
+            weightGrams: 245,
+            nutrition: const ProductNutrition(kcal: 480, protein: 17),
+          ),
+          ...loaded.skip(1),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Меню'));
+    await tester.pumpAndSettle();
+    final gridTitle = find.descendant(
+      of: find.byType(MenuItemCard),
+      matching: find.text(longName),
+    );
+    expect(tester.widget<Text>(gridTitle).maxLines, 2);
+    expect(tester.widget<Text>(gridTitle).overflow, TextOverflow.ellipsis);
+    await tester.tap(gridTitle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(longName)).maxLines, isNull);
+    expect(find.textContaining('245'), findsOneWidget);
+    expect(find.textContaining('480'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('swipes the home banner without changing the selected tab', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final carousel = find.byKey(const ValueKey('promotion-carousel'));
+    await tester.drag(carousel, const Offset(-580, 0));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: carousel, matching: find.text('Luxe 36')),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+    );
+  });
 
   testWidgets('switches languages while retaining the selected tab', (
     tester,
@@ -298,10 +412,31 @@ Future<void> pumpCheckout(WidgetTester tester, OrderRepository orders) async {
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(NavigationDestination, 'Корзина'));
   await tester.pumpAndSettle();
+  await openCheckoutAndSignIn(tester);
+}
+
+Future<void> openCheckoutAndSignIn(WidgetTester tester) async {
+  expect(find.byKey(const ValueKey('delivery-address')), findsNothing);
+  await tester.tap(find.widgetWithText(FilledButton, 'Оформление заказа'));
+  await tester.pumpAndSettle();
+  final phone = find.byKey(const ValueKey('account-phone'));
+  expect(phone, findsOneWidget);
+  await tester.enterText(phone, '+374 00 123456');
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey(LegalDocument.privacy)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey(LegalDocument.consent)));
+  await tester.pumpAndSettle();
+  final submit = find.byKey(const ValueKey('submit-auth'));
+  await tester.ensureVisible(submit);
+  await tester.pumpAndSettle();
+  await tester.tap(submit);
+  await tester.pumpAndSettle();
 }
 
 Future<void> submitOrder(WidgetTester tester) async {
-  final submit = find.widgetWithText(FilledButton, 'Оформить демо-заказ');
+  final submit = find.widgetWithText(FilledButton, 'Оформить заказ');
   await tester.scrollUntilVisible(
     submit,
     180,

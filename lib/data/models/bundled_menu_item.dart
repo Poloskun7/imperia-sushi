@@ -36,6 +36,11 @@ abstract final class BundledMenuItem {
       throw FormatException('Invalid source URL for menu item $id.');
     }
 
+    final weightGrams = entry['weightGrams'];
+    if (weightGrams != null && (weightGrams is! int || weightGrams <= 0)) {
+      throw FormatException('Invalid weight for menu item $id.');
+    }
+
     return MenuItem(
       id: id,
       name: name,
@@ -43,6 +48,30 @@ abstract final class BundledMenuItem {
       priceAmd: priceAmd,
       imageAsset: imageAsset,
       sourceUrl: sourceUrl,
+      weightGrams: weightGrams as int?,
+      nutrition: _nutrition(entry['nutrition']),
+    );
+  }
+
+  static ProductNutrition? _nutrition(Object? entry) {
+    if (entry == null) return null;
+    if (entry is! Map<String, Object?>) {
+      throw const FormatException('Nutrition must be a JSON object.');
+    }
+    num? read(String key) {
+      final value = entry[key];
+      if (value == null) return null;
+      if (value is! num || !value.isFinite || value < 0) {
+        throw FormatException('Invalid nutrition field: $key.');
+      }
+      return value;
+    }
+
+    return ProductNutrition(
+      kcal: read('kcal'),
+      protein: read('protein'),
+      fat: read('fat'),
+      carbs: read('carbs'),
     );
   }
 

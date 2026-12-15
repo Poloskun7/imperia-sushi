@@ -27,7 +27,7 @@ ThemeData buildNightBarTheme() {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: colors,
-    fontFamily: 'PT Sans',
+    fontFamily: 'Manrope',
     fontFamilyFallback: const ['Noto Sans Armenian'],
   );
 
@@ -70,12 +70,14 @@ ThemeData buildNightBarTheme() {
     ),
     textTheme: base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall!.copyWith(
-        fontFamily: 'PT Serif',
+        fontFamily: 'Manrope',
+        fontWeight: FontWeight.w800,
         fontFamilyFallback: const ['Noto Sans Armenian'],
         color: colors.onSurface,
       ),
       headlineMedium: base.textTheme.headlineMedium!.copyWith(
-        fontFamily: 'PT Serif',
+        fontFamily: 'Manrope',
+        fontWeight: FontWeight.w800,
         fontFamilyFallback: const ['Noto Sans Armenian'],
       ),
     ),
@@ -91,11 +93,11 @@ ThemeData buildNightBarTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: nightBarInputSurface,
-      height: 64,
+      height: 56,
       indicatorColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
-          fontSize: 13,
+          fontSize: 11,
           color: states.contains(WidgetState.selected)
               ? colors.primary
               : colors.onSurfaceVariant,
@@ -103,6 +105,7 @@ ThemeData buildNightBarTheme() {
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
+          size: 21,
           color: states.contains(WidgetState.selected)
               ? colors.primary
               : colors.onSurfaceVariant,

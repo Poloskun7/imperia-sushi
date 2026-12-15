@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/models/cart.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../checkout/checkout_screen.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/ui/night_bar_page.dart';
 import '../core/ui/item_stepper.dart';
 import '../core/ui/money_text.dart';
 import 'cubit/cart_cubit.dart';
@@ -14,10 +16,39 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartCubit>().state;
-    return CheckoutScreen(
-      cartItems: [
-        for (final line in cart.lines)
-          _CartItem(key: ValueKey(line.item.id), line: line),
+    final strings = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return NightBarPage(
+      maxWidth: 620,
+      children: [
+        Text(strings.cart, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 16),
+        if (cart.isEmpty) ...[
+          Text(strings.cartEmpty),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.goNamed('menu'),
+            child: Text(strings.viewMenu),
+          ),
+        ] else ...[
+          for (final line in cart.lines)
+            _CartItem(key: ValueKey(line.item.id), line: line),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Text(strings.foodSubtotal)),
+              Text(
+                formatAmd(context, cart.totalAmd),
+                style: theme.textTheme.titleLarge,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => context.goNamed('checkout'),
+            child: Text(strings.checkout),
+          ),
+        ],
       ],
     );
   }
