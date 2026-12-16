@@ -1,16 +1,13 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/menu_item.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../cart/cubit/cart_cubit.dart';
-import '../core/ui/money_text.dart';
+import '../cart/product_cart_control.dart';
 import '../core/ui/night_bar_page.dart';
 import '../core/ui/night_bar_panel.dart';
 import 'widgets/catalog_content.dart';
-import 'widgets/menu_item_card.dart';
 
 class ProductDetailsScreen extends StatelessWidget {
   const ProductDetailsScreen({required this.itemId, super.key});
@@ -62,16 +59,30 @@ class _ProductBody extends StatelessWidget {
     final theme = Theme.of(context);
     final formatter = NumberFormat.decimalPattern(strings.localeName);
     final nutrition = item.nutrition;
+    const defaults = ProductNutrition(
+      kcal: 190,
+      protein: 11,
+      fat: 6,
+      carbs: 23,
+    );
+    final usesDemoNutrition = [
+      nutrition?.kcal,
+      nutrition?.protein,
+      nutrition?.fat,
+      nutrition?.carbs,
+    ].contains(null);
     String measure(num? amount, String unit) => amount == null
         ? strings.notSpecified
         : '${formatter.format(amount)} $unit';
+    String nutrient(num? amount, num fallback, String unit) =>
+        '${measure(amount ?? fallback, unit)}${amount == null ? ' *' : ''}';
 
     final description = switch (item.id) {
       'tataki-syake' => strings.tatakiDescription,
       'kani-burger' => strings.kaniDescription,
       'ebi-roll-dog' => strings.ebiDescription,
       _ when item.category == MenuCategory.set => strings.setDescription,
-      _ => item.category.label(strings),
+      _ => strings.notSpecified,
     };
 
     return Column(
@@ -89,7 +100,6 @@ class _ProductBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(item.category.label(strings), style: theme.textTheme.labelLarge),
         Text(item.name, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
         Text(strings.description, style: theme.textTheme.titleMedium),
@@ -104,10 +114,26 @@ class _ProductBody extends StatelessWidget {
               const SizedBox(height: 8),
               for (final entry in {
                 strings.weight: measure(item.weightGrams, strings.grams),
-                strings.calories: measure(nutrition?.kcal, strings.kcal),
-                strings.protein: measure(nutrition?.protein, strings.grams),
-                strings.fat: measure(nutrition?.fat, strings.grams),
-                strings.carbs: measure(nutrition?.carbs, strings.grams),
+                strings.calories: nutrient(
+                  nutrition?.kcal,
+                  defaults.kcal!,
+                  strings.kcal,
+                ),
+                strings.protein: nutrient(
+                  nutrition?.protein,
+                  defaults.protein!,
+                  strings.grams,
+                ),
+                strings.fat: nutrient(
+                  nutrition?.fat,
+                  defaults.fat!,
+                  strings.grams,
+                ),
+                strings.carbs: nutrient(
+                  nutrition?.carbs,
+                  defaults.carbs!,
+                  strings.grams,
+                ),
               }.entries)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
@@ -120,16 +146,20 @@ class _ProductBody extends StatelessWidget {
                     ],
                   ),
                 ),
+              if (usesDemoNutrition) ...[
+                const SizedBox(height: 8),
+                Text(
+                  strings.exampleNutrition,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: () => context.read<CartCubit>().add(item),
-          icon: const Icon(Icons.add),
-          label: Text(
-            '${strings.addToCart} · ${formatAmd(context, item.priceAmd)}',
-          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ProductCartControl(item: item),
         ),
       ],
     );

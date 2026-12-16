@@ -16,14 +16,23 @@ class Cart {
   final Map<String, CartLine> _items;
 
   Iterable<CartLine> get lines => _items.values;
+  int quantityOf(String id) => _items[id]?.quantity ?? 0;
+
   bool get isEmpty => _items.isEmpty;
   int get count => lines.fold(0, (sum, line) => sum + line.quantity);
   int get totalAmd => lines.fold(0, (sum, line) => sum + line.totalAmd);
 
-  Cart add(MenuItem item) => Cart._({
-    ..._items,
-    item.id: CartLine(item, (_items[item.id]?.quantity ?? 0) + 1),
-  });
+  Cart add(MenuItem item) => addAll([CartLine(item, 1)]);
+
+  Cart addAll(Iterable<CartLine> lines) {
+    final items = {..._items};
+    for (final line in lines) {
+      final id = line.item.id;
+      final quantity = (items[id]?.quantity ?? 0) + line.quantity;
+      items[id] = CartLine(line.item, quantity);
+    }
+    return Cart._(items);
+  }
 
   Cart removeOne(String id) {
     final line = _items[id];

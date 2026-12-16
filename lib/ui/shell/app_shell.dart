@@ -33,12 +33,9 @@ class AppShell extends StatelessWidget {
             SizedBox(
               width: logoSize,
               height: logoSize,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: SvgPicture.asset(
-                  'assets/brand/imperia-sushi.svg',
-                  semanticsLabel: 'Imperia Sushi',
-                ),
+              child: SvgPicture.asset(
+                'assets/brand/imperia-sushi.svg',
+                semanticsLabel: 'Imperia Sushi',
               ),
             ),
             SizedBox(width: compact ? 7 : 12),

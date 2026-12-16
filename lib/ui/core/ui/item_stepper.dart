@@ -9,10 +9,12 @@ class ItemStepper extends StatelessWidget {
     required this.removeLabel,
     required this.onAdd,
     required this.onRemove,
+    this.filled = false,
     super.key,
   });
 
   final int quantity;
+  final bool filled;
   final String addLabel;
   final String removeLabel;
   final VoidCallback onAdd;
@@ -20,14 +22,16 @@ class ItemStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = filled ? colors.onPrimary : colors.onSurface;
     final buttonStyle = IconButton.styleFrom(
-      backgroundColor: nightBarStepperSurface,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      backgroundColor: filled ? Colors.transparent : nightBarStepperSurface,
+      foregroundColor: foreground,
       minimumSize: const Size.square(38),
       padding: const EdgeInsets.all(8),
       iconSize: 18,
     );
-    return Row(
+    final controls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
@@ -36,7 +40,11 @@ class ItemStepper extends StatelessWidget {
           onPressed: onRemove,
           icon: const Icon(Icons.remove),
         ),
-        Text('$quantity', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          '$quantity',
+          style: Theme.of(context).textTheme.titleMedium!
+              .copyWith(color: foreground),
+        ),
         IconButton(
           style: buttonStyle,
           tooltip: addLabel,
@@ -45,5 +53,13 @@ class ItemStepper extends StatelessWidget {
         ),
       ],
     );
+    return filled
+        ? Material(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: controls,
+          )
+        : controls;
   }
 }

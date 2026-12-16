@@ -106,5 +106,20 @@
         "type": "int"
       }
     }
+  },
+  "orderDetails": "Order details",
+  "orderItems": "Items",
+  "repeatOrder": "Repeat order",
+  "reorderUnavailable": "These items are no longer on the menu.",
+  "partialReorder": "Available items added. Some items are no longer on the menu.",
+  "moreOrderItems": "More items: {count}",
+  "confirmTime": "Done",
+  "exampleNutrition": "* Example values per 100 g. Actual nutrition may vary.",
+  "@moreOrderItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

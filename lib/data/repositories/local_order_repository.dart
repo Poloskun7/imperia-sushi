@@ -68,9 +68,16 @@ class LocalOrderRepository implements OrderRepository {
     'fulfillment': order.fulfillment.name,
     'payment': order.payment.name,
     'minimumTotalAmd': order.minimumTotalAmd,
+    'readyAt': order.readyAt?.toIso8601String(),
+    'cutlery': order.cutlery,
     'items': [
       for (final item in order.items)
-        {'name': item.name, 'quantity': item.quantity},
+        {
+          'itemId': item.itemId,
+          'name': item.name,
+          'quantity': item.quantity,
+          'unitPriceAmd': item.unitPriceAmd,
+        },
     ],
   });
 
@@ -81,11 +88,15 @@ class LocalOrderRepository implements OrderRepository {
       fulfillment: Fulfillment.values.byName(data['fulfillment'] as String),
       payment: Payment.values.byName(data['payment'] as String),
       minimumTotalAmd: data['minimumTotalAmd'] as int,
+      readyAt: DateTime.tryParse(data['readyAt'] as String? ?? ''),
+      cutlery: data['cutlery'] as int?,
       items: [
         for (final item
             in (data['items'] as List<dynamic>).cast<Map<String, dynamic>>())
           OrderedItem(
+            itemId: item['itemId'] as String?,
             name: item['name'] as String,
+            unitPriceAmd: item['unitPriceAmd'] as int?,
             quantity: item['quantity'] as int,
           ),
       ],

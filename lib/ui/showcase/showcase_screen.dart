@@ -1,16 +1,13 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/showcase_banners.dart';
 import '../../domain/models/menu_item.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../cart/cubit/cart_cubit.dart';
-import '../core/ui/money_text.dart';
+import '../cart/product_cart_control.dart';
 import '../core/ui/night_bar_page.dart';
 import '../menu/widgets/catalog_content.dart';
 import '../menu/widgets/menu_grid.dart';
-import '../menu/widgets/menu_item_card.dart';
 
 class ShowcaseScreen extends StatelessWidget {
   const ShowcaseScreen({required this.onViewMenu, super.key});
@@ -152,7 +149,6 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = item;
-    final strings = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final compact = MediaQuery.sizeOf(context).width <= 620;
     final radius = BorderRadius.circular(18);
@@ -222,13 +218,6 @@ class _HeroCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            product.category.label(strings),
-                            style: theme.textTheme.labelLarge!.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
                             product.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -238,15 +227,7 @@ class _HeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          FilledButton.icon(
-                            onPressed: () =>
-                                context.read<CartCubit>().add(product),
-                            iconAlignment: IconAlignment.end,
-                            icon: const Icon(Icons.add, size: 18),
-                            label: Text(
-                              '${strings.addToCart} · ${formatAmd(context, product.priceAmd)}',
-                            ),
-                          ),
+                          ProductCartControl(item: product),
                         ],
                       ),
                     ),
