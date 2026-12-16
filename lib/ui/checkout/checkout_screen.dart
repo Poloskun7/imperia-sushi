@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models/checkout_draft.dart';
+import '../../domain/models/order_summary.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../account/auth_screen.dart';
@@ -14,6 +15,7 @@ import '../core/ui/money_text.dart';
 import '../core/ui/night_bar_page.dart';
 import '../core/ui/night_bar_panel.dart';
 import '../core/ui/order_text.dart';
+import 'ready_time_picker.dart';
 
 class CheckoutScreen extends StatelessWidget {
   const CheckoutScreen({super.key});
@@ -45,7 +47,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   DateTime? _readyAt;
   Set<CheckoutError> _errors = {};
   bool _submitting = false;
-  bool _submitted = false;
+  OrderSummary? _submittedOrder;
 
   CheckoutDraft get _draft => CheckoutDraft(
     fulfillment: _fulfillment,
@@ -65,7 +67,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || _submitted) return;
+    if (_submitting || _submittedOrder != null) return;
     final cart = context.read<CartCubit>();
     final snapshot = cart.state;
     final draft = _draft;
@@ -100,7 +102,11 @@ class _CheckoutFormState extends State<_CheckoutForm> {
         _address.clear();
         _note.clear();
         setState(() {
-          _submitted = true;
+          _submittedOrder = OrderSummary.fromCart(
+            cart: snapshot,
+            draft: draft,
+            placedAt: DateTime.now(),
+          );
           _fulfillment = Fulfillment.delivery;
           _payInCash = false;
           _readyWhen = ReadyWhen.asap;
@@ -120,33 +126,10 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   }
 
   Future<void> _pickTime() async {
-    final now = CheckoutDraft.yerevanWallTime(DateTime.now());
-    final today = DateTime(now.year, now.month, now.day);
-    final chosen = _readyAt == null
-        ? now
-        : CheckoutDraft.yerevanWallTime(_readyAt!);
-    final selectedDay = DateTime(chosen.year, chosen.month, chosen.day);
-    final day = await showDatePicker(
-      context: context,
-      currentDate: today,
-      initialDate: selectedDay.isBefore(today) ? today : selectedDay,
-      firstDate: today,
-      lastDate: DateTime(today.year + 1, today.month, today.day),
-    );
-    if (!mounted || day == null) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: _readyAt == null
-          ? const TimeOfDay(hour: 12, minute: 0)
-          : TimeOfDay.fromDateTime(chosen),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (!mounted || time == null) return;
+    final selected = await pickReadyTime(context, _readyAt);
+    if (!mounted || selected == null) return;
     setState(() {
-      _readyAt = CheckoutDraft.readyAtInUtc(day, time.hour, time.minute);
+      _readyAt = selected;
       _errors.remove(CheckoutError.invalidTime);
     });
   }
@@ -157,10 +140,10 @@ class _CheckoutFormState extends State<_CheckoutForm> {
     final theme = Theme.of(context);
     final cart = context.watch<CartCubit>().state;
     final draft = _draft;
-    final pickedTime = _readyAt == null
-        ? null
-        : CheckoutDraft.yerevanWallTime(_readyAt!);
-    final material = MaterialLocalizations.of(context);
+    final pickedTime = _readyAt;
+    final order = _submittedOrder;
+    if (order != null) return _OrderConfirmation(order: order);
+    const panelPadding = EdgeInsets.all(10);
 
     return NightBarPage(
       maxWidth: 620,
@@ -173,24 +156,19 @@ class _CheckoutFormState extends State<_CheckoutForm> {
             label: Text(strings.cart),
           ),
         ),
-        Text(
-          _submitted ? strings.orderConfirmed : strings.checkout,
-          style: theme.textTheme.headlineMedium,
-        ),
-        if (cart.isEmpty || _submitted) ...[
+        Text(strings.checkout, style: theme.textTheme.headlineMedium),
+        if (cart.isEmpty) ...[
           const SizedBox(height: 24),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Icon(
-              _submitted
-                  ? Icons.check_circle_outline
-                  : Icons.shopping_cart_outlined,
+              Icons.shopping_cart_outlined,
               size: 40,
               color: theme.colorScheme.primary,
             ),
           ),
           const SizedBox(height: 12),
-          if (!_submitted) Text(strings.cartEmpty),
+          Text(strings.cartEmpty),
           const SizedBox(height: 18),
           FilledButton(
             onPressed: () => context.goNamed('menu'),
@@ -200,9 +178,10 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           const SizedBox(height: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+            spacing: 10,
             children: [
               NightBarPanel(
+                padding: panelPadding,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -236,6 +215,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                             maxLength,
                           }) => null,
                           decoration: InputDecoration(
+                            isDense: true,
                             hintText: strings.addressHint,
                             errorText:
                                 _errors.contains(CheckoutError.missingAddress)
@@ -256,11 +236,15 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                         ),
                       ),
                     ] else
-                      NightBarPanel(child: Text(strings.pickupAddress)),
+                      Text(
+                        strings.pickupAddress,
+                        style: theme.textTheme.bodyMedium,
+                      ),
                   ],
                 ),
               ),
               NightBarPanel(
+                padding: panelPadding,
                 child: _Options(
                   label: strings.payment,
                   labels: {
@@ -273,6 +257,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                 ),
               ),
               NightBarPanel(
+                padding: panelPadding,
                 child: Row(
                   children: [
                     Expanded(
@@ -294,6 +279,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                 ),
               ),
               NightBarPanel(
+                padding: panelPadding,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -314,7 +300,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                         label: Text(
                           pickedTime == null
                               ? strings.chooseTime
-                              : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
+                              : orderDateTime(context, pickedTime),
                         ),
                       ),
                       Text(strings.yerevanTime),
@@ -329,7 +315,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Text(strings.orderNote, style: theme.textTheme.titleSmall),
           const SizedBox(height: 6),
           Semantics(
@@ -338,9 +324,12 @@ class _CheckoutFormState extends State<_CheckoutForm> {
               controller: _note,
               maxLength: CheckoutDraft.noteLimit,
               maxLengthEnforcement: MaxLengthEnforcement.enforced,
-              minLines: 3,
+              minLines: 2,
               maxLines: 4,
-              decoration: InputDecoration(hintText: strings.noteHint),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: strings.noteHint,
+              ),
             ),
           ),
           _AmountRow(
@@ -377,6 +366,83 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   }
 }
 
+class _OrderConfirmation extends StatelessWidget {
+  const _OrderConfirmation({required this.order});
+
+  final OrderSummary order;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final delivery = order.fulfillment == Fulfillment.delivery;
+    final amount = formatAmd(context, order.minimumTotalAmd);
+    final scheduled = order.readyAt;
+
+    return NightBarPage(
+      maxWidth: 480,
+      children: [
+        const SizedBox(height: 16),
+        NightBarPanel(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Center(
+                child: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: colors.secondaryContainer,
+                  foregroundColor: colors.onSecondaryContainer,
+                  child: const Icon(Icons.check_rounded, size: 34),
+                ),
+              ),
+              Text(
+                strings.orderConfirmed,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium,
+              ),
+              Text(
+                delivery ? strings.delivery : strings.pickup,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const Divider(height: 1),
+              _AmountRow(
+                label: strings.whenReady,
+                amount: scheduled == null
+                    ? strings.asap
+                    : orderDateTime(context, scheduled),
+              ),
+              _AmountRow(
+                label: strings.payment,
+                amount: paymentLabel(strings, order.payment),
+              ),
+              _AmountRow(
+                label: strings.total,
+                amount: delivery ? strings.priceFrom(amount) : amount,
+                style: theme.textTheme.titleMedium,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => context.goNamed('account'),
+          icon: const Icon(Icons.history),
+          label: Text(strings.orderHistory),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => context.goNamed('menu'),
+          child: Text(strings.viewMenu),
+        ),
+      ],
+    );
+  }
+}
+
 class _Options<T extends Enum> extends StatelessWidget {
   const _Options({
     required this.label,
@@ -393,18 +459,19 @@ class _Options<T extends Enum> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Wrap(
             spacing: 8,
-            runSpacing: 5,
+            runSpacing: 0,
             children: [
               for (final entry in labels.entries)
                 ChoiceChip(
+                  visualDensity: VisualDensity.compact,
                   label: Text(entry.value),
                   selected: value == entry.key,
                   onSelected: (_) => onChanged(entry.key),

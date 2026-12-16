@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 class NightBarPanel extends StatelessWidget {
-  const NightBarPanel({required this.child, super.key});
+  const NightBarPanel({
+    required this.child,
+    this.padding = const EdgeInsets.all(15),
+    super.key,
+  });
 
   final Widget child;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +19,7 @@ class NightBarPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
         side: BorderSide(color: colors.outlineVariant),
       ),
-      child: Padding(padding: const EdgeInsets.all(15), child: child),
+      child: Padding(padding: padding, child: child),
     );
   }
 }

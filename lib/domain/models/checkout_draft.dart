@@ -66,7 +66,7 @@ class CheckoutDraft {
   Set<CheckoutError> validate(DateTime now) {
     return {
       if (isDelivery && address.trim().isEmpty) CheckoutError.missingAddress,
-      if (readyWhen == ReadyWhen.scheduled && !_isValidReadyTime(now))
+      if (readyWhen == ReadyWhen.scheduled && !isValidReadyTime(readyAt, now))
         CheckoutError.invalidTime,
       if (note.characters.length > noteLimit) CheckoutError.noteTooLong,
       if (cutlery < 0) CheckoutError.invalidCutlery,
@@ -75,8 +75,7 @@ class CheckoutDraft {
     };
   }
 
-  bool _isValidReadyTime(DateTime now) {
-    final instant = readyAt;
+  static bool isValidReadyTime(DateTime? instant, DateTime now) {
     if (instant == null || !instant.isAfter(now)) return false;
     final time = yerevanWallTime(instant);
     final minuteOfDay = time.hour * 60 + time.minute;

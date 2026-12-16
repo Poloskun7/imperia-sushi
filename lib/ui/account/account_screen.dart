@@ -11,6 +11,7 @@ import '../core/ui/night_bar_page.dart';
 import '../core/ui/night_bar_panel.dart';
 import '../core/ui/order_text.dart';
 import 'auth_screen.dart';
+import 'order_details_sheet.dart';
 import 'session_cubit.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -124,8 +125,6 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final material = MaterialLocalizations.of(context);
-    final date = CheckoutDraft.yerevanWallTime(order.placedAt);
     final price = formatAmd(context, order.minimumTotalAmd);
     final delivery = order.fulfillment == Fulfillment.delivery;
 
@@ -135,8 +134,7 @@ class _OrderCard extends StatelessWidget {
         spacing: 8,
         children: [
           Text(
-            '${material.formatShortDate(date)} · '
-            '${material.formatTimeOfDay(TimeOfDay.fromDateTime(date), alwaysUse24HourFormat: true)}',
+            orderDateTime(context, order.placedAt),
             style: theme.textTheme.titleMedium,
           ),
           Text(
@@ -144,7 +142,7 @@ class _OrderCard extends StatelessWidget {
             '${paymentLabel(strings, order.payment)}',
             style: theme.textTheme.bodySmall,
           ),
-          for (final item in order.items)
+          for (final item in order.items.take(2))
             Row(
               children: [
                 Expanded(child: Text(item.name)),
@@ -152,11 +150,22 @@ class _OrderCard extends StatelessWidget {
                 Text('×${item.quantity}'),
               ],
             ),
+          if (order.items.length > 2)
+            Text(strings.moreOrderItems(order.items.length - 2)),
           const Divider(height: 1),
-          Text(
-            delivery ? strings.priceFrom(price) : price,
-            textAlign: TextAlign.end,
-            style: theme.textTheme.titleMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  delivery ? strings.priceFrom(price) : price,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => showOrderDetails(context, order),
+                child: Text(strings.orderDetails),
+              ),
+            ],
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperia_sushi/data/repositories/asset_menu_repository.dart';
@@ -48,12 +49,15 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    final add = find.widgetWithIcon(FilledButton, Icons.add);
+    final add = find.byTooltip('Добавить · Tataki Syake');
     await tester.tap(add);
     await tester.pumpAndSettle();
     await tester.tap(add);
     await tester.pumpAndSettle();
-    expect(find.text('2'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(Badge), matching: find.text('2')),
+      findsOneWidget,
+    );
 
     await tester.tap(tab('Корзина'));
     await tester.pumpAndSettle();
@@ -112,15 +116,24 @@ void main() {
       expect(repository.cart!.count, 1);
       expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
 
-      await tester.tap(tab('Ещё'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Личный кабинет'));
+      await tester.tap(find.widgetWithText(FilledButton, 'История заказов'));
       await tester.pumpAndSettle();
       expect(find.text('История заказов'), findsOneWidget);
       expect(find.text('Tataki Syake'), findsOneWidget);
       expect(find.text('×1'), findsOneWidget);
       expect(
         find.text(isPickup ? 'Самовывоз · Наличными' : 'Доставка · Наличными'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Детали заказа'));
+      await tester.pumpAndSettle();
+      expect(find.text('Состав заказа'), findsOneWidget);
+      expect(find.textContaining('×1 ·'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Повторить заказ'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Убрать порцию · Tataki Syake'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(Badge), matching: find.text('1')),
         findsOneWidget,
       );
     });
@@ -145,8 +158,33 @@ void main() {
         ),
     ];
     for (var index = 1; index < panels.length; index++) {
-      expect(panels[index].top - panels[index - 1].bottom, 12);
+      expect(panels[index].top - panels[index - 1].bottom, 10);
     }
+  });
+
+  testWidgets('opens the Cupertino wheel and confirms a scheduled time', (
+    tester,
+  ) async {
+    await pumpCheckout(tester, _RecordingOrders());
+    final scheduled = find.widgetWithText(ChoiceChip, 'Ко времени');
+    await tester.ensureVisible(scheduled);
+    await tester.pumpAndSettle();
+    await tester.tap(scheduled);
+    await tester.pumpAndSettle();
+    final pickerButton = find.widgetWithText(
+      OutlinedButton,
+      'Выбрать дату и время',
+    );
+    await tester.ensureVisible(pickerButton);
+    await tester.pumpAndSettle();
+    await tester.tap(pickerButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Готово'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoDatePicker), findsNothing);
+    expect(pickerButton, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('retains the cart and address when demo submission fails', (
@@ -373,7 +411,35 @@ void main() {
     expect(tester.widget<Text>(find.text(longName)).maxLines, isNull);
     expect(find.textContaining('245'), findsOneWidget);
     expect(find.textContaining('480'), findsOneWidget);
+    expect(find.textContaining('Примерные значения'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the price once and returns to it at zero quantity', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(tab('Меню'));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('tataki-syake'));
+    final add = find.descendant(
+      of: card,
+      matching: find.byTooltip('Добавить · Tataki Syake'),
+    );
+    final price = find.descendant(of: card, matching: find.text('3 500 ֏'));
+    expect(price, findsOneWidget);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(price, findsNothing);
+    final remove = find.descendant(
+      of: card,
+      matching: find.byTooltip('Убрать порцию · Tataki Syake'),
+    );
+    expect(remove, findsOneWidget);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+    expect(price, findsOneWidget);
   });
 
   testWidgets('swipes the home banner without changing the selected tab', (
@@ -461,7 +527,7 @@ Future<void> pumpCheckout(WidgetTester tester, OrderRepository orders) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await pumpApp(tester, orders: orders);
-  await tester.tap(find.widgetWithIcon(FilledButton, Icons.add));
+  await tester.tap(find.byTooltip('Добавить · Tataki Syake'));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(NavigationDestination, 'Корзина'));
   await tester.pumpAndSettle();

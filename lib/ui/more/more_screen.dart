@@ -123,11 +123,18 @@ class ContactsScreen extends StatelessWidget {
                 ),
                 Align(
                   alignment: Alignment.bottomRight,
-                  child: ColoredBox(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: TextButton(
-                      onPressed: () => _open(context, _attribution),
-                      child: const Text('© OpenStreetMap'),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: const Color(0xFF171815),
+                    ),
+                    onPressed: () => _open(context, _attribution),
+                    child: const Text(
+                      '© OpenStreetMap',
+                      style: TextStyle(
+                        decoration: TextDecoration.underline,
+                        shadows: [Shadow(color: Colors.white, blurRadius: 5)],
+                      ),
                     ),
                   ),
                 ),

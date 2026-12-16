@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperia_sushi/data/repositories/local_order_repository.dart';
@@ -61,6 +62,9 @@ void main() {
     expect(orders.map((order) => order.payment), [Payment.cash, Payment.card]);
     expect(orders.first.items.single.name, 'Tataki Syake');
     expect(orders.first.items.single.quantity, 2);
+    expect(orders.first.items.single.itemId, item.id);
+    expect(orders.first.items.single.unitPriceAmd, 3500);
+    expect(orders.first.cutlery, 1);
     expect(orders.first.minimumTotalAmd, 7600);
     expect(orders.last.minimumTotalAmd, 3500);
     expect(await reopened.watchOrders(anotherPhone).first, isEmpty);
@@ -69,6 +73,43 @@ void main() {
       isNot(contains('Private')),
     );
   });
+
+  test(
+    'reorders older history at current prices without replacing the cart',
+    () async {
+      const phone = '+37400123456';
+      final preferences = _MemoryPreferences()
+        ..entries['order_history.v1.$phone'] = [
+          jsonEncode({
+            'placedAt': '2026-12-15T12:00:00Z',
+            'fulfillment': 'pickup',
+            'payment': 'card',
+            'minimumTotalAmd': 7000,
+            'items': [
+              {'name': 'Tataki Syake', 'quantity': 2},
+              {'name': 'Removed roll', 'quantity': 1},
+            ],
+          }),
+        ];
+      final repository = LocalOrderRepository(preferences);
+      addTearDown(repository.dispose);
+      final order = (await repository.watchOrders(phone).first).single;
+      final item = MenuItem(
+        id: 'tataki',
+        name: 'Tataki Syake',
+        category: MenuCategory.roll,
+        priceAmd: 3900,
+        imageAsset: '',
+        sourceUrl: Uri(),
+      );
+      final available = order.resolveForReorder([item]);
+      final cart = const Cart.empty().add(item).addAll(available);
+      expect(available, hasLength(1));
+      expect(cart.quantityOf(item.id), 3);
+      expect(cart.totalAmd, 11700);
+      expect(order.minimumTotalAmd, 7000);
+    },
+  );
 }
 
 class _MemoryPreferences implements SharedPreferencesAsync {
