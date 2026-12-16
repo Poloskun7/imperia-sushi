@@ -1,14 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperia_sushi/data/repositories/asset_menu_repository.dart';
-import 'package:imperia_sushi/data/repositories/local_order_repository.dart';
 import 'package:imperia_sushi/domain/models/cart.dart';
 import 'package:imperia_sushi/domain/models/checkout_draft.dart';
 import 'package:imperia_sushi/domain/models/menu_item.dart';
+import 'package:imperia_sushi/domain/models/order_summary.dart';
 import 'package:imperia_sushi/domain/repositories/menu_repository.dart';
 import 'package:imperia_sushi/domain/repositories/order_repository.dart';
 import 'package:imperia_sushi/main.dart';
 import 'package:imperia_sushi/ui/account/legal_document.dart';
+import 'package:imperia_sushi/ui/core/ui/night_bar_panel.dart';
 import 'package:imperia_sushi/ui/menu/widgets/menu_item_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,17 +68,29 @@ void main() {
   });
 
   for (final fulfillment in Fulfillment.values) {
-    testWidgets('completes a demo order with ${fulfillment.name}', (
+    testWidgets('saves a ${fulfillment.name} order in account history', (
       tester,
     ) async {
       final repository = _RecordingOrders();
       await pumpCheckout(tester, repository);
 
-      if (fulfillment == Fulfillment.pickup) {
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Самовывоз'));
+      final cardToCourier = find.widgetWithText(ChoiceChip, 'Картой курьеру');
+      final card = find.widgetWithText(ChoiceChip, 'Картой');
+      final cash = find.widgetWithText(ChoiceChip, 'Наличными');
+      final isPickup = fulfillment == Fulfillment.pickup;
+
+      expect(tester.widget<ChoiceChip>(cardToCourier).selected, isTrue);
+      if (isPickup) {
+        final pickup = find.widgetWithText(ChoiceChip, 'Самовывоз');
+        await tester.ensureVisible(pickup);
+        await tester.pumpAndSettle();
+        await tester.tap(pickup);
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('delivery-address')), findsNothing);
+        expect(tester.widget<ChoiceChip>(card).selected, isTrue);
+        expect(cardToCourier, findsNothing);
       } else {
+        expect(card, findsNothing);
         await tester.enterText(
           find.byKey(const ValueKey('delivery-address')),
           'Тестовый адрес, 1',
@@ -86,19 +99,55 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      final cash = find.widgetWithText(ChoiceChip, 'Наличными');
       await tester.ensureVisible(cash);
+      await tester.pumpAndSettle();
       await tester.tap(cash);
       await tester.pumpAndSettle();
-      await submitOrder(tester);
+      expect(tester.widget<ChoiceChip>(cash).selected, isTrue);
 
+      await submitOrder(tester);
       expect(find.text('Заказ оформлен'), findsOneWidget);
       expect(repository.draft!.fulfillment, fulfillment);
       expect(repository.draft!.payment, Payment.cash);
       expect(repository.cart!.count, 1);
       expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+
+      await tester.tap(tab('Ещё'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Личный кабинет'));
+      await tester.pumpAndSettle();
+      expect(find.text('История заказов'), findsOneWidget);
+      expect(find.text('Tataki Syake'), findsOneWidget);
+      expect(find.text('×1'), findsOneWidget);
+      expect(
+        find.text(isPickup ? 'Самовывоз · Наличными' : 'Доставка · Наличными'),
+        findsOneWidget,
+      );
     });
   }
+
+  testWidgets('uses equal gaps between the checkout sections', (tester) async {
+    await pumpCheckout(tester, _RecordingOrders());
+    final panels = [
+      for (final title in [
+        'Способ получения',
+        'Оплата',
+        'Приборы на сколько персон?',
+        'Когда приготовить?',
+      ])
+        tester.getRect(
+          find
+              .ancestor(
+                of: find.text(title),
+                matching: find.byType(NightBarPanel),
+              )
+              .first,
+        ),
+    ];
+    for (var index = 1; index < panels.length; index++) {
+      expect(panels[index].top - panels[index - 1].bottom, 12);
+    }
+  });
 
   testWidgets('retains the cart and address when demo submission fails', (
     tester,
@@ -235,7 +284,7 @@ void main() {
   testWidgets(
     'requires both documents before registration and allows opening each',
     (tester) async {
-      await pumpApp(tester);
+      await pumpApp(tester, orders: _RecordingOrders());
       await tester.tap(tab('Ещё'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Личный кабинет'));
@@ -273,6 +322,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Тест'), findsOneWidget);
       expect(find.text('+37400123456'), findsOneWidget);
+      expect(find.text('У вас пока нет заказов.'), findsOneWidget);
     },
   );
 
@@ -457,15 +507,26 @@ class _RecordingOrders implements OrderRepository {
   final bool fail;
   Cart? cart;
   CheckoutDraft? draft;
+  final _history = <String, List<OrderSummary>>{};
+
+  @override
+  Stream<List<OrderSummary>> watchOrders(String phone) =>
+      Stream.value(_history[phone] ?? []);
 
   @override
   Future<void> submit({
+    required String phone,
     required Cart cart,
     required CheckoutDraft draft,
   }) async {
     this.cart = cart;
     this.draft = draft;
     if (fail) throw StateError('Local test failure');
-    await const LocalOrderRepository().submit(cart: cart, draft: draft);
+    final order = OrderSummary.fromCart(
+      cart: cart,
+      draft: draft,
+      placedAt: DateTime.now(),
+    );
+    (_history[phone] ??= []).insert(0, order);
   }
 }

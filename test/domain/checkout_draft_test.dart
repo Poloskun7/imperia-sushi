@@ -12,10 +12,11 @@ void main() {
     DateTime? readyAt,
     String note = '',
     int cutlery = 1,
+    Payment? payment,
   }) {
     return CheckoutDraft(
       fulfillment: fulfillment,
-      payment: Payment.cash,
+      payment: payment ?? fulfillment.cardPayment,
       readyWhen: readyWhen,
       cutlery: cutlery,
       address: address,
@@ -39,6 +40,23 @@ void main() {
     );
     expect(pickup.validate(now), isEmpty);
     expect(pickup.minimumFeeAmd, 0);
+  });
+
+  test('accepts only the payment methods for the fulfillment', () {
+    for (final fulfillment in Fulfillment.values) {
+      for (final payment in Payment.values) {
+        final errors = draft(
+          fulfillment: fulfillment,
+          payment: payment,
+        ).validate(now);
+        final allowed =
+            payment == Payment.cash ||
+            (fulfillment == Fulfillment.pickup
+                ? payment == Payment.card
+                : payment == Payment.cardToCourier);
+        expect(errors, allowed ? isEmpty : {CheckoutError.invalidPayment});
+      }
+    }
   });
 
   test('checks the limits of the Yerevan service window', () {

@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../ui/account/account_screen.dart';
 import '../ui/cart/cart_screen.dart';
 import '../ui/checkout/checkout_screen.dart';
 import '../ui/menu/product_details_screen.dart';

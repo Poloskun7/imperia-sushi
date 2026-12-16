@@ -1,12 +1,27 @@
 import 'package:characters/characters.dart';
 
-enum Fulfillment { delivery, pickup }
+enum Fulfillment {
+  delivery(Payment.cardToCourier),
+  pickup(Payment.card);
 
-enum Payment { cardToCourier, cash }
+  const Fulfillment(this.cardPayment);
+
+  final Payment cardPayment;
+
+  List<Payment> get paymentOptions => [cardPayment, Payment.cash];
+}
+
+enum Payment { cardToCourier, cash, card }
 
 enum ReadyWhen { asap, scheduled }
 
-enum CheckoutError { missingAddress, invalidTime, noteTooLong, invalidCutlery }
+enum CheckoutError {
+  missingAddress,
+  invalidTime,
+  noteTooLong,
+  invalidCutlery,
+  invalidPayment,
+}
 
 class CheckoutDraft {
   const CheckoutDraft({
@@ -55,6 +70,8 @@ class CheckoutDraft {
         CheckoutError.invalidTime,
       if (note.characters.length > noteLimit) CheckoutError.noteTooLong,
       if (cutlery < 0) CheckoutError.invalidCutlery,
+      if (!fulfillment.paymentOptions.contains(payment))
+        CheckoutError.invalidPayment,
     };
   }
 
