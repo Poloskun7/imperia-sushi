@@ -13,6 +13,7 @@ import '../core/ui/item_stepper.dart';
 import '../core/ui/money_text.dart';
 import '../core/ui/night_bar_page.dart';
 import '../core/ui/night_bar_panel.dart';
+import '../core/ui/order_text.dart';
 
 class CheckoutScreen extends StatelessWidget {
   const CheckoutScreen({super.key});
@@ -38,7 +39,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   final _addressField = GlobalKey();
   final _timeField = GlobalKey();
   Fulfillment _fulfillment = Fulfillment.delivery;
-  Payment _payment = Payment.cardToCourier;
+  bool _payInCash = false;
   ReadyWhen _readyWhen = ReadyWhen.asap;
   int _cutlery = 1;
   DateTime? _readyAt;
@@ -48,7 +49,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
 
   CheckoutDraft get _draft => CheckoutDraft(
     fulfillment: _fulfillment,
-    payment: _payment,
+    payment: _payInCash ? Payment.cash : _fulfillment.cardPayment,
     readyWhen: _readyWhen,
     cutlery: _cutlery,
     address: _fulfillment == Fulfillment.delivery ? _address.text.trim() : '',
@@ -83,12 +84,17 @@ class _CheckoutFormState extends State<_CheckoutForm> {
       }
       return;
     }
-    if (snapshot.isEmpty) return;
+    final session = context.read<SessionCubit>().state;
+    if (snapshot.isEmpty || session == null) return;
     final repository = context.read<OrderRepository>();
     setState(() => _submitting = true);
 
     try {
-      await repository.submit(cart: snapshot, draft: draft);
+      await repository.submit(
+        phone: session.phone,
+        cart: snapshot,
+        draft: draft,
+      );
       if (!cart.isClosed) cart.complete(snapshot);
       if (mounted) {
         _address.clear();
@@ -96,7 +102,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
         setState(() {
           _submitted = true;
           _fulfillment = Fulfillment.delivery;
-          _payment = Payment.cardToCourier;
+          _payInCash = false;
           _readyWhen = ReadyWhen.asap;
           _cutlery = 1;
           _readyAt = null;
@@ -192,134 +198,137 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           ),
         ] else ...[
           const SizedBox(height: 14),
-          NightBarPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Options(
-                  label: strings.fulfillment,
-                  labels: {
-                    Fulfillment.delivery: strings.delivery,
-                    Fulfillment.pickup: strings.pickup,
-                  },
-                  value: _fulfillment,
-                  onChanged: (value) => setState(() => _fulfillment = value),
-                ),
-                if (draft.isDelivery) ...[
-                  Text(
-                    strings.deliveryAddress,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  Semantics(
-                    key: _addressField,
-                    label: strings.deliveryAddress,
-                    child: TextField(
-                      key: const ValueKey('delivery-address'),
-                      controller: _address,
-                      maxLength: 200,
-                      buildCounter: (
-                        _, {
-                        required currentLength,
-                        required isFocused,
-                        maxLength,
-                      }) => null,
-                      decoration: InputDecoration(
-                        hintText: strings.addressHint,
-                        errorText:
-                            _errors.contains(CheckoutError.missingAddress)
-                            ? strings.addressRequired
-                            : null,
-                      ),
-                      onChanged: (_) {
-                        if (_errors.contains(CheckoutError.missingAddress)) {
-                          setState(
-                            () => _errors.remove(CheckoutError.missingAddress),
-                          );
-                        }
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              NightBarPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Options(
+                      label: strings.fulfillment,
+                      labels: {
+                        Fulfillment.delivery: strings.delivery,
+                        Fulfillment.pickup: strings.pickup,
                       },
+                      value: _fulfillment,
+                      onChanged: (value) =>
+                          setState(() => _fulfillment = value),
                     ),
-                  ),
-                ] else
-                  NightBarPanel(child: Text(strings.pickupAddress)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          NightBarPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Options(
+                    if (draft.isDelivery) ...[
+                      Text(
+                        strings.deliveryAddress,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Semantics(
+                        key: _addressField,
+                        label: strings.deliveryAddress,
+                        child: TextField(
+                          key: const ValueKey('delivery-address'),
+                          controller: _address,
+                          maxLength: 200,
+                          buildCounter: (
+                            _, {
+                            required currentLength,
+                            required isFocused,
+                            maxLength,
+                          }) => null,
+                          decoration: InputDecoration(
+                            hintText: strings.addressHint,
+                            errorText:
+                                _errors.contains(CheckoutError.missingAddress)
+                                ? strings.addressRequired
+                                : null,
+                          ),
+                          onChanged: (_) {
+                            if (_errors.contains(
+                              CheckoutError.missingAddress,
+                            )) {
+                              setState(
+                                () => _errors.remove(
+                                  CheckoutError.missingAddress,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ] else
+                      NightBarPanel(child: Text(strings.pickupAddress)),
+                  ],
+                ),
+              ),
+              NightBarPanel(
+                child: _Options(
                   label: strings.payment,
                   labels: {
-                    Payment.cardToCourier: strings.cardToCourier,
-                    Payment.cash: strings.cash,
+                    for (final option in draft.fulfillment.paymentOptions)
+                      option: paymentLabel(strings, option),
                   },
-                  value: _payment,
-                  onChanged: (value) => setState(() => _payment = value),
+                  value: draft.payment,
+                  onChanged: (value) =>
+                      setState(() => _payInCash = value == Payment.cash),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const SizedBox(height: 12),
-          NightBarPanel(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    strings.cutlery,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                ItemStepper(
-                  quantity: _cutlery,
-                  addLabel: strings.moreCutlery,
-                  removeLabel: strings.lessCutlery,
-                  onAdd: () => setState(() => _cutlery++),
-                  onRemove: _cutlery > 0
-                      ? () => setState(() => _cutlery--)
-                      : null,
-                ),
-              ],
-            ),
-          ),
-          NightBarPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Options(
-                  label: strings.whenReady,
-                  labels: {
-                    ReadyWhen.asap: strings.asap,
-                    ReadyWhen.scheduled: strings.scheduled,
-                  },
-                  value: _readyWhen,
-                  onChanged: (value) => setState(() => _readyWhen = value),
-                ),
-                if (_readyWhen == ReadyWhen.scheduled) ...[
-                  OutlinedButton.icon(
-                    key: _timeField,
-                    onPressed: _pickTime,
-                    icon: const Icon(Icons.schedule),
-                    label: Text(
-                      pickedTime == null
-                          ? strings.chooseTime
-                          : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
+              ),
+              NightBarPanel(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        strings.cutlery,
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                  Text(strings.yerevanTime),
-                  if (_errors.contains(CheckoutError.invalidTime))
-                    Text(
-                      strings.invalidTime,
-                      style: TextStyle(color: theme.colorScheme.error),
+                    ItemStepper(
+                      quantity: _cutlery,
+                      addLabel: strings.moreCutlery,
+                      removeLabel: strings.lessCutlery,
+                      onAdd: () => setState(() => _cutlery++),
+                      onRemove: _cutlery > 0
+                          ? () => setState(() => _cutlery--)
+                          : null,
                     ),
-                ],
-              ],
-            ),
+                  ],
+                ),
+              ),
+              NightBarPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Options(
+                      label: strings.whenReady,
+                      labels: {
+                        ReadyWhen.asap: strings.asap,
+                        ReadyWhen.scheduled: strings.scheduled,
+                      },
+                      value: _readyWhen,
+                      onChanged: (value) => setState(() => _readyWhen = value),
+                    ),
+                    if (_readyWhen == ReadyWhen.scheduled) ...[
+                      OutlinedButton.icon(
+                        key: _timeField,
+                        onPressed: _pickTime,
+                        icon: const Icon(Icons.schedule),
+                        label: Text(
+                          pickedTime == null
+                              ? strings.chooseTime
+                              : '${material.formatShortDate(pickedTime)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickedTime), alwaysUse24HourFormat: true)}',
+                        ),
+                      ),
+                      Text(strings.yerevanTime),
+                      if (_errors.contains(CheckoutError.invalidTime))
+                        Text(
+                          strings.invalidTime,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
           const SizedBox(height: 20),
           Text(strings.orderNote, style: theme.textTheme.titleSmall),
           const SizedBox(height: 6),

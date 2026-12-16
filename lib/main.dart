@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/repositories/asset_menu_repository.dart';
 import 'data/repositories/local_order_repository.dart';
@@ -30,17 +31,21 @@ class ImperiaSushiApp extends StatefulWidget {
 class _ImperiaSushiAppState extends State<ImperiaSushiApp> {
   late final GoRouter _router = createAppRouter();
   late final ThemeData _theme = buildNightBarTheme();
+  LocalOrderRepository? _localOrders;
 
   @override
   void dispose() {
     _router.dispose();
+    _localOrders?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return RepositoryProvider<OrderRepository>(
-      create: (_) => widget.orderRepository ?? const LocalOrderRepository(),
+      create: (_) =>
+          widget.orderRepository ??
+          (_localOrders ??= LocalOrderRepository(SharedPreferencesAsync())),
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => LanguageCubit()),

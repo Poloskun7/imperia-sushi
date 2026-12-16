@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -7,9 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../account/auth_screen.dart';
 import '../account/legal_document.dart';
-import '../account/session_cubit.dart';
 import '../core/ui/night_bar_page.dart';
 import '../core/ui/night_bar_panel.dart';
 
@@ -52,49 +49,6 @@ class MoreScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => document.open(context),
           ),
-      ],
-    );
-  }
-}
-
-class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final session = context.watch<SessionCubit>().state;
-    if (session == null) return const AuthScreen(backTo: 'more');
-
-    final strings = AppLocalizations.of(context)!;
-    return NightBarPage(
-      maxWidth: 620,
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => context.goNamed('more'),
-            icon: const Icon(Icons.arrow_back, size: 18),
-            label: Text(strings.back),
-          ),
-        ),
-        Text(
-          strings.account,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 16),
-        NightBarPanel(
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_outline),
-            title: Text(session.name ?? strings.phone),
-            subtitle: Text(session.phone),
-          ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed: context.read<SessionCubit>().signOut,
-          child: Text(strings.signOut),
-        ),
       ],
     );
   }
