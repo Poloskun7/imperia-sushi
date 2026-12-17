@@ -1,11 +1,11 @@
 {
-    "name": "imperia_sushi",
-    "short_name": "imperia_sushi",
+    "name": "Imperia Sushi",
+    "short_name": "Imperia Sushi",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#252622",
+    "theme_color": "#252622",
+    "description": "Imperia Sushi menu and ordering in Yerevan.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
